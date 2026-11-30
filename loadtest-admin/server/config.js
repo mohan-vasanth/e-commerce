@@ -19,6 +19,10 @@ export function loadConfig(env = process.env) {
     // Hosts where SANDBOX test orders may be placed. Empty = order placement disabled everywhere (fail closed).
     orderHosts: list(env.ORDER_ALLOWED_HOSTS),
     recordingsDir: path.resolve(env.RECORDINGS_DIR || path.join(root, 'data', 'recordings')),
+    testResultsDir: path.resolve(env.TEST_RESULTS_DIR || path.join(root, 'test-results')),
+    maxCodUsers: Number(env.MAX_COD_USERS || 5),
+    evidenceDir: path.resolve(env.EVIDENCE_DIR || path.join(root, 'data', 'evidence')),
+    maxEvidenceMb: Number(env.MAX_EVIDENCE_MB || 400),
     maxRecordingMb: Number(env.MAX_RECORDING_MB || 500),
     maxUsers: Number(env.MAX_USERS || 1000),
     // Remote workers for distributed execution: WORKER_URLS=http://10.0.0.5:4001,http://10.0.0.6:4001

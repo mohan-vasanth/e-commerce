@@ -31,7 +31,7 @@ async function wfetch(w, p, opts = {}, timeoutMs = 10000) {
 export class Orchestrator extends EventEmitter {
   constructor(cfg, db) {
     super();
-    this.cfg = cfg; this.runsDb = runs(db); this.artifacts = artifactsDb(db); this.current = null; this.localWorker = null; this.snapshots = new Map();
+    this.cfg = cfg; this.db = db; this.runsDb = runs(db); this.artifacts = artifactsDb(db); this.current = null; this.localWorker = null; this.snapshots = new Map();
   }
 
   // ---- workers ----
@@ -57,14 +57,25 @@ export class Orchestrator extends EventEmitter {
   }
 
   /** Verifies workers are reachable, have Chromium, and can host the requested sessions. Never starts a run. */
+  /** Multi-user COD runs stay locked until ONE user has completed a full COD order + cancellation (PASS) on the same website. */
+  codUnlocked(host) {
+    const rows = this.db.prepare("SELECT config_json FROM test_runs WHERE target_host=? AND result='PASS' AND status='completed' ORDER BY started_at DESC LIMIT 200").all(host);
+    return rows.some((r) => { try { const c = JSON.parse(r.config_json); return c.journey === 'cod' && c.cod && c.cod.mode === 'full' && c.users === 1; } catch { return false; } });
+  }
+  codGateIssues(d) {
+    if (d.journey !== 'cod' || !d.accounts || d.accounts.length === 0 || d.users <= 1) return [];
+    let host = ''; try { host = new URL(d.targetUrl).hostname; } catch { return []; }
+    return this.codUnlocked(host) ? [] : ['Multi-user COD testing is locked. Run ONE user first: it unlocks for this website only after a single-user COD order and cancellation run PASSES.'];
+  }
+
   async preflight(d) {
-    const issues = [], info = [];
+    const issues = [...this.codGateIssues(d)], info = [];
     let workers;
     try { workers = await this.resolveWorkers(d.mode); } catch (e) { return { ok: false, issues: [e.message], workers: [] }; }
     let total = 0;
     for (const w of workers) {
       try {
-        const { status, body } = await wfetch(w, `/health?mode=${d.mode === 'headed' ? 'headed' : 'headless'}&journey=${d.journey || 'login'}`, {}, 5000);
+        const { status, body } = await wfetch(w, `/health?mode=${d.mode === 'headed' ? 'headed' : 'headless'}&journey=${d.journey === 'login' || !d.journey ? 'login' : 'shopping'}`, {}, 5000);
         if (status !== 200) throw new Error(`HTTP ${status}`);
         w.capacity = body.capacity; w.resources = body.resources; w.browserInstalled = body.browserInstalled;
         if (!body.browserInstalled) issues.push(`${w.id}: Playwright Chromium not installed (npx playwright install chromium)`);
@@ -84,6 +95,7 @@ export class Orchestrator extends EventEmitter {
   async start(d) {
     if (this.active) { const e = new Error('A test is already running'); e.status = 409; throw e; }
     if (this.discovery && this.discovery.active) { const e = new Error('A site discovery is running; wait for it to finish'); e.status = 409; throw e; }
+    const gate = this.codGateIssues(d); if (gate.length) { const e = new Error(gate.join('; ')); e.status = 400; e.issues = gate; throw e; }
     this.current = { finished: false, starting: true }; // lock immediately (prevents duplicate concurrent starts)
     try {
       const pf = await this.preflight(d);
@@ -95,6 +107,8 @@ export class Orchestrator extends EventEmitter {
         journey: d.journey || 'login', scenario: d.scenario || 'custom', targetUrl: d.targetUrl, mode: d.mode, users: d.users, rampUpMinutes: d.rampUpMinutes, durationMinutes: d.durationMinutes, timeoutSeconds: d.timeoutSeconds,
         loginMode: d.loginMode || 'password', otpSelector: d.otpSelector || '', otpSubmitSelector: d.otpSubmitSelector || '', signedOutSelector: d.signedOutSelector || '', loginUrl: d.loginUrl || '', loginPath: d.loginPath || '', authenticatedPath: d.authenticatedPath || '', usernameSelector: d.usernameSelector || '', passwordSelector: d.passwordSelector || '',
         submitSelector: d.submitSelector || '', successSelector: d.successSelector || '', failureSelector: d.failureSelector || '', accountsProvided: d.accounts.length, recording: d.recording, recordSample: d.recording === 'sample' ? d.recordSample : undefined, liveView: d.liveView,
+        ...(d.journey === 'cod' ? { cod: { ...(d.cod || {}), mode: (d.accounts || []).length ? 'full' : 'readiness' }, shop: { depth: 'cod' } } : {}),
+        ...(d.journey === 'evidence' ? { evidence: d.evidence, shop: { depth: 'evidence' } } : {}),
         ...(d.journey === 'shopping' ? { shop: { ...d.shop, paymentFields: (d.shop.paymentFields || []).map((f) => ({ selector: f.selector, value: '***' })) }, sandboxConfirmed: !!d.sandboxConfirmed } : {}),
       };
       const workers = pf._workers.filter((w) => w.browserInstalled).map((w) => ({ ...w, assigned: 0, cap: w.capacity.max, cursor: 0, done: false, failures: 0, sessions: [], ids: new Set() }));
@@ -105,15 +119,15 @@ export class Orchestrator extends EventEmitter {
       for (let i = 0; i < d.users; i++) {
         const w = workers.filter((x) => x.assigned < x.cap).sort((a, b) => a.assigned / a.cap - b.assigned / b.cap)[0];
         w.assigned++; w.ids.add(`u${String(i + 1).padStart(4, '0')}`);
-        w.sessions.push({ id: `u${String(i + 1).padStart(4, '0')}`, index: i, username: d.accounts[i]?.username || '', password: d.accounts[i]?.password || '', startOffsetMs: offsets[i], record: i < recordN, customer: customerFor(d, id, i) });
+        w.sessions.push({ id: `u${String(i + 1).padStart(4, '0')}`, index: i, username: d.accounts[i]?.username || '', password: d.accounts[i]?.password || '', ...(d.accounts[i]?.storageState ? { storageState: d.accounts[i].storageState } : {}), startOffsetMs: offsets[i], record: i < recordN, customer: customerFor(d, id, i) });
       }
       const run = {
         id, config, users: d.users, mode: d.mode, status: 'running', startedAt: new Date().toISOString(), t0: Date.now(), endedAt: null, durationS: null,
-        plannedMs: calcPlanned(d.scenario, rampMs, durationMs), timeoutMs, agg: new Aggregator(d.journey === 'shopping' ? 'shopping' : 'login'), workers, resources: {}, httpSnaps: {}, lastHttp: { n: 0, t: Date.now() }, stopRequested: false, finished: false, error: null, scenario: d.scenario || 'custom', limits, threshold: null,
+        plannedMs: calcPlanned(d.scenario, rampMs, durationMs), timeoutMs, agg: new Aggregator(['shopping', 'evidence', 'cod'].includes(d.journey) ? 'shopping' : 'login'), workers, resources: {}, procs: {}, reqLog: [], httpSnaps: {}, lastHttp: { n: 0, t: Date.now() }, stopRequested: false, finished: false, error: null, scenario: d.scenario || 'custom', limits, threshold: null,
       };
       this.current = run;
       this.runsDb.insert({ id, testType: d.scenario || 'custom', mode: d.mode, users: d.users, status: 'running', targetHost: url.hostname, startedAt: run.startedAt, config });
-      const jobCfg = { recording: d.recording, liveView: d.liveView, loginMode: d.loginMode, otpSelector: d.otpSelector, otpSubmitSelector: d.otpSubmitSelector, signedOutSelector: d.signedOutSelector, journey: d.journey || 'login', shop: d.shop, thinkTimeMs: 1000, targetUrl: d.targetUrl, mode: d.mode === 'headed' ? 'headed' : 'headless', rampUpMs: rampMs + (d.scenario === 'spike' ? 5000 : 0), durationMs, timeoutMs,
+      const jobCfg = { runId: id, cod: { ...(d.cod || {}), readiness: (d.accounts || []).length === 0, fullApproved: (d.accounts || []).length > 0 && !!d.cod && d.cod.stagingApproved === true }, evidence: d.evidence, evidenceLevel: d.users > 50 ? 'key' : 'all', recording: d.recording, liveView: d.liveView, loginMode: d.loginMode, otpSelector: d.otpSelector, otpSubmitSelector: d.otpSubmitSelector, signedOutSelector: d.signedOutSelector, journey: d.journey || 'login', shop: d.shop, thinkTimeMs: 1000, targetUrl: d.targetUrl, mode: d.mode === 'headed' ? 'headed' : 'headless', rampUpMs: rampMs + (d.scenario === 'spike' ? 5000 : 0), durationMs, timeoutMs,
         loginPath: d.loginUrl || d.loginPath || '', authenticatedPath: d.authenticatedPath || '', usernameSelector: d.usernameSelector, passwordSelector: d.passwordSelector,
         submitSelector: d.submitSelector, successSelector: d.successSelector, failureSelector: d.failureSelector };
       try {
@@ -152,9 +166,10 @@ export class Orchestrator extends EventEmitter {
         await sleep(POLL_MS);
         for (const w of run.workers.filter((x) => !x.done)) {
           try {
-            const { status, body } = await wfetch(w, `/jobs/${run.id}/events?since=${w.cursor}`, {}, 8000);
+            const { status, body } = await wfetch(w, `/jobs/${run.id}/events?since=${w.cursor}&rseq=${w.rcursor || 0}`, {}, 8000);
             if (status !== 200) throw new Error(`HTTP ${status}`);
             w.failures = 0; w.cursor = body.next; body.events.forEach((e) => run.agg.ingest(e));
+            if (body.requests && body.requests.length) { for (const r of body.requests) run.reqLog.push({ ...r, w: w.id }); if (run.reqLog.length > 5000) run.reqLog.splice(0, run.reqLog.length - 5000); } w.rcursor = body.rnext || w.rcursor || 0; if (body.procs) run.procs[w.id] = body.procs;
             run.resources[w.id] = body.resources; if (body.http) run.httpSnaps[w.id] = body.http; if (body.done) w.done = true;
           } catch {
             if (++w.failures >= 5) { // worker is gone: account for the sessions it can no longer report
@@ -210,17 +225,22 @@ export class Orchestrator extends EventEmitter {
       elapsedS: Math.round(elapsed / 1000), plannedS: Math.round(run.plannedMs / 1000), progressPct: run.finished ? 100 : Math.min(99, Math.round((elapsed / run.plannedMs) * 100)),
       threshold: run.threshold || (run.scenario === 'threshold' ? { hit: false, maxUsers: run.users, stepSize: run.limits.stepSize, limits: run.limits, summary: run.finished ? `No limit found up to ${run.agg.started.size} users: every step stayed within the limits.` : 'Adding users step by step...' } : null),
       ...s, http: summarizeHttp(run.httpSnaps, Math.max(1, elapsed / 1000)), navigations: run.agg.pageLoad.length, series: run.agg.series,
-      workers: run.workers.map((w) => ({ id: w.id, kind: w.kind, assigned: w.assigned, lost: !!w.lost, cpuPct: run.resources[w.id]?.cpuPct ?? null, memPct: run.resources[w.id]?.memPct ?? null })),
+      procs: { browsers: Object.values(run.procs).reduce((n, x) => n + (x.browsers || 0), 0), sessionsOpen: Object.values(run.procs).reduce((n, x) => n + (x.sessionsOpen || 0), 0) },
+      workers: run.workers.map((w) => ({ id: w.id, kind: w.kind, assigned: w.assigned, lost: !!w.lost, state: w.lost ? 'lost' : w.done ? 'finished' : 'running', browsers: run.procs[w.id] ? run.procs[w.id].browsers : null, cpuPct: run.resources[w.id]?.cpuPct ?? null, memPct: run.resources[w.id]?.memPct ?? null })),
     };
   }
 
   async finish(run, status, error) {
     if (run.finished) return;
+    (this.reqLogs ||= new Map()).set(run.id, run.reqLog); if (this.reqLogs.size > 10) this.reqLogs.delete(this.reqLogs.keys().next().value);
     run.status = status; run.error = error || null; run.finished = true;
     run.endedAt = new Date().toISOString(); run.durationS = Math.round((Date.parse(run.endedAt) - run.t0) / 1000);
+    run.evidenceData = await this.collectEvidence(run);
+    await this.collectArtifacts(run);   // sessions, recordings and evidence are stored BEFORE the run is reported as finished
     const snap = this.snapshot(run);
     const view = { id: run.id, status, error: run.error, users: run.threshold ? run.agg.started.size : run.users, config: run.config, startedAt: run.startedAt, endedAt: run.endedAt, durationS: run.durationS,
-      workers: run.workers.map((w) => ({ id: w.id, kind: w.kind, assigned: w.assigned })), snapshot: snap };
+      workers: run.workers.map((w) => ({ id: w.id, kind: w.kind, assigned: w.assigned })), snapshot: snap,
+      evidence: run.evidenceData ? run.evidenceData.users : null, evidenceEmbed: run.evidenceData ? run.evidenceData.embed : null };
     const rep = buildReport(view, this.cfg.thresholds);
     snap.result = rep.evaluation.result; snap.checks = rep.evaluation.checks; snap.findings = rep.json.findings;
     this.snapshots.set(run.id, snap);
@@ -229,8 +249,44 @@ export class Orchestrator extends EventEmitter {
       avgPageLoadMs: snap.pageLoad.avg, avgLoginMs: snap.login.avg, reportJson: JSON.stringify(rep.json), reportHtml: rep.html, error: run.error,
     });
     this.emit('update', run.id, snap);
-    await this.collectArtifacts(run);
     await Promise.all(run.workers.map((w) => wfetch(w, `/jobs/${run.id}`, { method: 'DELETE' }, 5000).catch(() => {})));
+  }
+
+  /** Download every user's screenshot evidence from the workers into data/evidence/<run>/<user>/ (kept per run and per user, never mixed). */
+  async collectEvidence(run) {
+    if (!run.config || !['evidence', 'cod'].includes(run.config.journey)) return null;
+    const users = [], embed = {}; let total = 0, embedBytes = 0; const cap = this.cfg.maxEvidenceMb * 1048576;
+    for (const w of run.workers) {
+      if (w.lost) continue;
+      try {
+        const r = await wfetch(w, `/jobs/${run.id}/evidence`, {}, 20000);
+        for (const man of r.body.users || []) {
+          const dir = this.evidenceFolder(run.id, man); fs.mkdirSync(dir, { recursive: true });
+          for (const sh of man.screenshots || []) {
+            if (total + sh.size > cap) { sh.skipped = 'evidence size limit reached'; continue; }
+            try {
+              const resp = await fetch(`${w.url}/jobs/${run.id}/evidence/${man.sessionId}/${sh.file}`, { headers: { 'x-worker-token': w.token }, signal: AbortSignal.timeout(30000) });
+              if (!resp.ok) { sh.skipped = `download failed (HTTP ${resp.status})`; continue; }
+              const buf = Buffer.from(await resp.arrayBuffer()); fs.writeFileSync(path.join(dir, sh.file), buf); total += buf.length; sh.size = buf.length;
+              if (embedBytes + buf.length < (man.journey === 'cod' ? 14 : 6) * 1048576) { embed[`${man.sessionId}/${sh.file}`] = `data:image/${sh.file.endsWith('.png') ? 'png' : 'jpeg'};base64,${buf.toString('base64')}`; embedBytes += buf.length; }
+            } catch { sh.skipped = 'download failed'; }
+          }
+          man.worker = w.id; users.push(man);
+          if (man.journey === 'cod') { try { fs.writeFileSync(path.join(dir, 'evidence.json'), JSON.stringify(man, null, 2)); } catch { /* best effort */ } }
+        }
+      } catch { /* worker gone: its users have no evidence, and the report says so */ }
+    }
+    users.sort((a, b) => a.sessionId.localeCompare(b.sessionId));
+    return { users, embed };
+  }
+
+  /** COD evidence lives at test-results/run-<runId>/user-<userId>/ ; the other evidence journey keeps its own folder. */
+  evidenceFolder(runId, man) { return man.journey === 'cod' ? path.join(this.cfg.testResultsDir, `run-${runId}`, `user-${man.sessionId}`) : path.join(this.cfg.evidenceDir, runId, man.sessionId); }
+  evidence(id) { const a = this.artifacts.get(id); return a ? a.evidence : null; }
+  evidencePath(id, sid, file) {
+    const ev = this.evidence(id); const man = ev && ev.find((m) => m.sessionId === sid);
+    if (!man || !man.screenshots.some((x) => x.file === file && !x.skipped)) return null;
+    const p = path.join(this.evidenceFolder(id, man), file); return fs.existsSync(p) ? p : null;
   }
 
   /** Keep each session's final state and download recordings from the workers before they clean up. */
@@ -253,7 +309,7 @@ export class Orchestrator extends EventEmitter {
     }
     const seen = new Set(sessions.map((x) => x.id));
     for (const w of run.workers) for (const id of w.ids) if (!seen.has(id)) sessions.push({ id, status: 'not-started', section: '', action: '', error: null, url: '' });
-    this.artifacts.save(run.id, sessions, recs);
+    this.artifacts.save(run.id, sessions, recs, run.evidenceData ? run.evidenceData.users : null);
   }
 
   /** Live or final per-session status for the monitoring view. */
@@ -288,6 +344,33 @@ export class Orchestrator extends EventEmitter {
       res.writeHead(200, { 'content-type': 'video/webm', 'cache-control': 'no-store' });
       Readable.fromWeb(r.body).on('error', () => res.end()).pipe(res);
     } catch (e) { if (!res.headersSent) res.status(502).json({ error: 'Live video unavailable' }); else res.end(); }
+  }
+
+
+  /** Recent real browser requests (live or after the run) for the API monitor. Method, path and status only: never headers, cookies, tokens or bodies. */
+  requestList(id, { user, status, q, failedOnly, limit = 200 } = {}) {
+    const log = this.current && this.current.id === id ? this.current.reqLog : (this.reqLogs && this.reqLogs.get(id));
+    if (!log) return null;
+    const scrub = (p) => String(p).replace(/eyJ[\w-]{10,}\.[\w-]+\.[\w-]+/g, '***').replace(/[A-Za-z0-9_-]{40,}/g, '***');
+    let list = log.filter((r) => r.target !== false);
+    if (user) list = list.filter((r) => r.sid === user);
+    if (status) { const st = String(status); list = list.filter((r) => (/^\dxx$/i.test(st) ? String(r.status).startsWith(st[0]) : st === 'failed' ? !r.ok : String(r.status) === st)); }
+    if (failedOnly) list = list.filter((r) => !r.ok);
+    if (q) list = list.filter((r) => `${r.method} ${r.path}`.toLowerCase().includes(String(q).toLowerCase()));
+    return { total: log.length, matched: list.length, failedInLog: log.filter((r) => !r.ok && r.target !== false).length, requests: list.slice(-Math.min(500, limit)).reverse().map((r) => ({ seq: r.seq, t: r.t, user: r.sid, method: r.method, path: scrub(r.path), status: r.status, ms: r.ms, ok: r.ok, type: r.type })),
+      note: 'Requests made by the real browsers to the site under test (pages, scripts, API calls). Headers, cookies, tokens and bodies are never recorded.' };
+  }
+
+  /** One user's current page as a screenshot, from the worker that runs it. */
+  async snapshotProxy(id, sid, res) {
+    const run = this.current;
+    if (!run || run.id !== id || run.finished) return res.status(404).json({ error: 'Screenshots are only available while the test is running' });
+    const w = run.workers.find((x) => x.ids.has(sid)); if (!w) return res.status(404).json({ error: 'Unknown session' });
+    try {
+      const r = await fetch(`${w.url}/jobs/${id}/snapshot/${sid}`, { headers: { 'x-worker-token': w.token }, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) { const b = await r.json().catch(() => ({})); return res.status(r.status).json({ error: b.error || 'Screenshot unavailable' }); }
+      res.set({ 'content-type': 'image/jpeg', 'cache-control': 'no-store', 'x-captured-at': r.headers.get('x-captured-at') || String(Date.now()) }).send(Buffer.from(await r.arrayBuffer()));
+    } catch { res.status(502).json({ error: 'Screenshot unavailable' }); }
   }
 
   recordings(id) { const a = this.artifacts.get(id); return a ? a.recordings : null; }

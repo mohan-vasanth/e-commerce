@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { call } from './api.js';
 import { attachLive } from './liveVideo.js';
 import { Tile, Chart, fmtMs, fmtT, Badge } from './ui.jsx';
+import { JourneyRail, LiveMetrics, ApiMonitor, LiveShot } from './LiveControl.jsx';
 
 const STATUS_WORD = { running: 'Active', waiting: 'Waiting', finished: 'Completed', failed: 'Failed', 'not-started': 'Never started', starting: 'Starting' };
 const STATUS_KIND = { running: 'running', finished: 'completed', failed: 'failed', waiting: 'stopped', starting: 'running', 'not-started': 'stopped' };
@@ -26,11 +27,35 @@ function LiveVideo({ runId, sid }) {
   );
 }
 
+const COD_COLS = [['login', 'Sign in'], ['discovery', 'Product discovery'], ['eligibility', 'Eligibility (< ₹10,000)'], ['details', 'Product details'], ['add_to_cart', 'Add to Cart'], ['cod_available', 'COD available'],
+  ['place_order', 'COD order placed'], ['verify_order', 'Order verified'], ['cancel_order', 'Order cancelled'], ['verify_cancel', 'Cancellation verified']];
+const CHIP = { PASS: 'PASS', FAIL: 'FAIL', BLOCKED: 'BLOCKED', UNVERIFIED: 'INCONCLUSIVE', RUNNING: 'running', PENDING: 'pending', SKIPPED: 'pending' };
+
+/** Live per-user progress for the COD journey: every step with a clear PASS / FAIL / BLOCKED / UNVERIFIED status. */
+function CodLive({ sessions }) {
+  const rows = sessions.filter((s) => s.cod);
+  if (!rows.length) return null;
+  const readiness = rows.some((s) => s.cod.mode === 'readiness');
+  return (
+    <div className="card"><h3>COD order &amp; cancellation: live progress per user</h3>
+      {readiness && <p className="warnline">Readiness check only: no approved test account was provided, so nothing is signed into, added to a cart or ordered.</p>}
+      <div className="scroll"><table className="codlive"><thead><tr><th>User</th><th>Product</th>{COD_COLS.filter(([k]) => rows.some((s) => s.cod.steps[k] !== undefined)).map(([k, l]) => <th key={k}>{l}</th>)}<th>Order ID</th><th>Payment</th><th>Order status</th><th>API ms (add / order / cancel)</th><th>Shots</th><th>Error</th></tr></thead><tbody>
+        {rows.map((s) => { const c = s.cod; return (
+          <tr key={s.id}><td><b>{s.id}</b></td>
+            <td style={{ whiteSpace: 'normal' }}>{c.product ? <>{c.product.name}<div className="muted small">₹{c.product.priceInr} · {c.product.id}</div></> : <span className="muted">discovering...</span>}</td>
+            {COD_COLS.filter(([k]) => rows.some((x) => x.cod.steps[k] !== undefined)).map(([k]) => <td key={k}><Badge kind={CHIP[c.steps[k]] || 'stopped'}>{c.steps[k] || '-'}</Badge></td>)}
+            <td>{c.orderId || '-'}</td><td>{c.paymentMethod || '-'}</td><td>{c.orderStatus || '-'}</td><td>{[c.apiMs.add, c.apiMs.order, c.apiMs.cancel].map((v) => (v == null ? '-' : v)).join(' / ')}</td><td>{c.shots}</td>
+            <td className="err" style={{ whiteSpace: 'normal' }}>{c.error || ''}</td></tr>); })}</tbody></table></div>
+    </div>
+  );
+}
+
 export default function Monitor({ run, onStop }) {
   const [list, setList] = useState(null);
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
   const [watch, setWatch] = useState([]);            // up to 4 sessions shown as live video
+  const [shotMode, setShotMode] = useState([]);       // sessions switched to labelled screenshots
   const running = run && ['running', 'stopping', 'starting'].includes(run.status);
 
   useEffect(() => {
@@ -61,17 +86,18 @@ export default function Monitor({ run, onStop }) {
         {run?.error && <p className="err">{run.error}</p>}
       </div>
 
-      <div className="metrics big">
-        <Tile label="Active users" value={counts.running ?? c.active ?? 0} tone="good" hint="Browsers working right now" />
-        <Tile label="Completed users" value={counts.finished ?? 0} hint="Users whose browser finished without an error" />
-        <Tile label="Failed users" value={counts.failed ?? 0} tone={counts.failed ? 'bad' : ''} hint="Users that hit an error" />
-        <Tile label="Waiting to join" value={counts.waiting ?? 0} />
-        <Tile label="Journeys done" value={c.successful ?? 0} hint="Full website journeys finished. One user can finish several." />
-        <Tile label="Journeys failed" value={c.failed ?? 0} tone={c.failed ? 'bad' : ''} />
-        <Tile label="Avg response" value={fmtMs(h?.avg)} hint="Average time for the site's HTTP responses (as seen by the browsers)" />
-        <Tile label="Slowest 5% (P95)" value={fmtMs(h?.p95)} />
-      </div>
+      <div className="card ctl"><div className="row">
+        <span className="muted small">Controls:</span>
+        {running && <button className="btn danger" onClick={onStop} disabled={run.status === 'stopping'}>■ Stop testing</button>}
+        <button className="btn" disabled title="Pausing is not supported: browsers cannot be frozen mid-journey without distorting timings and leaving carts/orders half-done. Use Stop testing.">⏸ Pause / Resume (not supported)</button>
+        <a className="btn" href="#live-users">View individual users</a><a className="btn" href="#live-api">View API requests</a><a className="btn" href="#live-errors">View errors</a>
+        <a className="btn" href="#" onClick={(e) => { e.preventDefault(); document.querySelector('.tabs button:nth-child(2)')?.click(); }}>View reports</a></div></div>
+
+      <LiveMetrics run={run} counts={counts} />
       <p className="muted small">Active/Completed/Failed count <b>users</b> (browsers). Journeys, page loads and HTTP requests are counted separately.</p>
+
+      {run?.config?.journey === 'cod' && <JourneyRail sessions={sessions} />}
+      {run?.config?.journey === 'cod' && <CodLive sessions={sessions} />}
 
       {sections.length > 0 && <div className="card"><h3>Where users are right now</h3><div className="row">{sections.map(([s, n]) => <span key={s} className="chip on">{s}: {n}</span>)}</div></div>}
 
@@ -83,7 +109,9 @@ export default function Monitor({ run, onStop }) {
       </div>
       <p className="muted small">CPU and memory are for the machine running the browsers (now: CPU {peak('cpuPct')}, memory {peak('memPct')} at peak). Your website server's own CPU/memory are not measured here.</p>
 
-      {run?.errorSummary?.length > 0 && <div className="card"><h3>Errors seen</h3><ul className="plain">{run.errorSummary.slice(0, 8).map((e, i) => <li key={i} className="err">• {e.message} <span className="muted">({e.count}×, at {e.step})</span></li>)}</ul></div>}
+      {run?.errorSummary?.length > 0 && <div className="card" id="live-errors"><h3>Errors seen</h3><ul className="plain">{run.errorSummary.slice(0, 8).map((e, i) => <li key={i} className="err">• {e.message} <span className="muted">({e.count}×, at {e.step})</span></li>)}</ul></div>}
+
+      <ApiMonitor runId={run?.id} running={running} users={sessions.map((x) => x.id)} />
 
       <div className="card">
         <div className="row between"><h3>Individual browsers {list ? <span className="muted">({list.total} users)</span> : null}</h3>
@@ -94,8 +122,9 @@ export default function Monitor({ run, onStop }) {
         {watch.length > 0 && running && (
           <div className="vidgrid">{watch.map((sid) => { const s = byId[sid]; return (
             <div key={sid} className="vidcard">
-              <div className="row between"><b>{sid}</b><div className="row">{s && <Badge kind={STATUS_KIND[s.status]}>{STATUS_WORD[s.status] || s.status}</Badge>}<button className="linkbtn" onClick={() => toggleWatch(sid)}>close</button></div></div>
-              <LiveVideo runId={run.id} sid={sid} />
+              <div className="row between"><b>{sid}</b><div className="row">{s && s.lastActivity && <span className="muted small">active {Math.max(0, Math.round((Date.now() - s.lastActivity) / 1000))}s ago</span>}{s && <Badge kind={STATUS_KIND[s.status]}>{STATUS_WORD[s.status] || s.status}</Badge>}<button className="linkbtn" onClick={() => toggleWatch(sid)}>close</button></div></div>
+              {shotMode.includes(sid) ? <LiveShot runId={run.id} sid={sid} /> : <LiveVideo runId={run.id} sid={sid} />}
+              <div className="row small"><button className="linkbtn" onClick={() => setShotMode((m) => (m.includes(sid) ? m.filter((x) => x !== sid) : [...m, sid]))}>{shotMode.includes(sid) ? 'Switch to live video' : 'Use screenshots instead of video'}</button></div>
               <div className="vidinfo"><div><span>Section</span><b>{s?.section || '-'}</b></div><div><span>Doing</span><b>{s?.action || '-'}</b></div>
                 <div className="wide"><span>Page</span><code>{s?.url || '-'}</code></div>{s?.error && <div className="wide err"><span>Error</span>{s.error}</div>}</div>
             </div>); })}</div>)}

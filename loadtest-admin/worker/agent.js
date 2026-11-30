@@ -6,6 +6,8 @@ import { chromium } from 'playwright';
 import { computeCapacity, sampleResources, browserInstalled } from './capacity.js';
 import { runSession } from './session.js';
 import { runShoppingSession } from './shopping.js';
+import { runEvidenceSession } from './evidence.js';
+import { runCodSession } from './cod.js';
 import { discoverSite } from './discover.js';
 import { streamLive, findFfmpeg } from './live.js';
 import { HttpStats } from './http-stats.js';
@@ -36,11 +38,14 @@ export function createAgent({ token, allowedHosts = [] } = {}) {
     job.http = new HttpStats(cfg.targetUrl);
     const reg = job.sessions;
     const entry = (sid) => { let e = reg.get(sid); if (!e) { e = { state: { status: 'starting', section: '', action: '', error: null }, page: null, context: null }; reg.set(sid, e); } return e; };
-    run.register = (sid, page, context) => { const e = entry(sid); e.page = page; e.context = context; job.http.attach(page, () => e.state.section); };
+    run.register = (sid, page, context) => { const e = entry(sid); e.page = page; e.context = context; job.http.attach(page, () => e.state.section, sid); };
     run.unregister = (sid) => { const e = entry(sid); const v = job.viewers.get(sid); if (v) { v.stop(); job.viewers.delete(sid); } e.page = null; e.context = null; };
-    run.track = (sid, patch) => { Object.assign(entry(sid).state, patch); };
+    run.track = (sid, patch) => { Object.assign(entry(sid).state, patch, { lastActivity: Date.now() }); };
     run.contextOptions = (spec) => (spec.record ? { recordVideo: { dir: job.recDir, size: { width: 640, height: 360 } } } : {});
     run.recorded = (sid, file, meta) => { try { const st = fs.statSync(file); job.recordings.push({ sid, file: path.basename(file), size: st.size, ...meta }); } catch { /* video not written */ } };
+    // per-user screenshot evidence lives in its own folder, separate from video recording / live video
+    run.evidenceDir = (sid) => { const d = path.join(job.recDir, 'evidence', sid); fs.mkdirSync(d, { recursive: true }); return d; };
+    run.evidenceDone = (sid, manifest) => { job.evidence.set(sid, manifest); };
     run.discardRecording = (file) => { try { fs.unlinkSync(file); } catch { /* ignore */ } };
     if (cfg.recording && cfg.recording !== 'off') fs.mkdirSync(job.recDir, { recursive: true });
     const sampler = setInterval(() => { job.resources = sampleResources(); }, 2000);
@@ -68,7 +73,7 @@ export function createAgent({ token, allowedHosts = [] } = {}) {
           if (wait > 0) await new Promise((r) => { const t = setTimeout(r, wait); const wake = () => { clearTimeout(t); r(); }; job.ac.signal.addEventListener('abort', wake, { once: true }); job.halt.signal.addEventListener('abort', wake, { once: true }); });
           if (job.halt.signal.aborted && !job.ac.signal.aborted) { emit({ t: Date.now(), type: 'skipped', sessionId: s.id }); return; } // threshold reached: this user never launches
           if (job.ac.signal.aborted) return;
-          await (cfg.journey === 'shopping' ? runShoppingSession : runSession)(browser, s, cfg, emit, run);
+          await (cfg.journey === 'cod' ? runCodSession : cfg.journey === 'evidence' ? runEvidenceSession : cfg.journey === 'shopping' ? runShoppingSession : runSession)(browser, s, cfg, emit, run);
           s.password = ''; // drop credential from memory once the session is done
         }));
         closing = true; // orderly shutdown is not a crash
@@ -116,9 +121,9 @@ export function createAgent({ token, allowedHosts = [] } = {}) {
       if ([...jobs.values()].some((j) => !j.done)) return [409, { error: 'worker busy' }];
       if (!hostAllowed(config.targetUrl)) return [403, { error: 'target host not allowed on this worker' }];
       if (!browserInstalled()) return [412, { error: 'Playwright Chromium not installed (run: npx playwright install chromium)' }];
-      const cap = computeCapacity(config.mode === 'headed' ? 'headed' : 'headless', config.journey === 'shopping' ? 1.5 : 1);
+      const cap = computeCapacity(config.mode === 'headed' ? 'headed' : 'headless', config.journey === 'shopping' || config.journey === 'evidence' || config.journey === 'cod' ? 1.5 : 1);
       if (sessions.length > cap.max) return [413, { error: `capacity exceeded: ${sessions.length} > ${cap.max}`, capacity: cap }];
-      jobs.set(runId, { events: [], done: false, ac: new AbortController(), resources: sampleResources(), browsers: [], sessions: new Map(), viewers: new Map(), recordings: [], halt: new AbortController(), recDir: path.join(os.tmpdir(), 'lt-recordings', String(runId)) });
+      jobs.set(runId, { events: [], done: false, ac: new AbortController(), resources: sampleResources(), browsers: [], sessions: new Map(), viewers: new Map(), recordings: [], evidence: new Map(), halt: new AbortController(), recDir: path.join(os.tmpdir(), 'lt-recordings', String(runId)) });
       runJob(runId, config, sessions); // intentionally not awaited
       return [202, { accepted: sessions.length }];
     },
@@ -137,8 +142,10 @@ export function createAgent({ token, allowedHosts = [] } = {}) {
       let m = url.pathname.match(/^\/jobs\/([\w-]+)\/events$/);
       if (m && req.method === 'GET') {
         const job = jobs.get(m[1]); if (!job) return send(404, { error: 'unknown job' });
-        const since = Number(url.searchParams.get('since') || 0);
-        return send(200, { events: job.events.slice(since), next: job.events.length, done: job.done, stopped: !!job.stopped, resources: job.resources, http: job.http ? job.http.snapshot() : null });
+        const since = Number(url.searchParams.get('since') || 0), rseq = Number(url.searchParams.get('rseq') || 0);
+        const reqs = job.http ? job.http.recentSince(rseq) : [];
+        return send(200, { events: job.events.slice(since), next: job.events.length, done: job.done, stopped: !!job.stopped, resources: job.resources, http: job.http ? job.http.snapshot() : null,
+          requests: reqs, rnext: reqs.length ? reqs[reqs.length - 1].seq : rseq, procs: { browsers: job.browsers.filter((b) => { try { return b.isConnected(); } catch { return false; } }).length, sessionsOpen: [...job.sessions.values()].filter((e) => e.page).length, pid: process.pid } });
       }
       m = url.pathname.match(/^\/jobs\/([\w-]+)\/halt$/);
       if (m && req.method === 'POST') { const job = jobs.get(m[1]); if (!job) return send(404, { error: 'unknown job' }); job.halt.abort(); return send(200, { halted: true }); }
@@ -147,6 +154,20 @@ export function createAgent({ token, allowedHosts = [] } = {}) {
         const job = jobs.get(m[1]); if (!job) return send(404, { error: 'unknown job' });
         const list = [...job.sessions.entries()].map(([id, e]) => { let u = ''; try { u = e.page ? e.page.url() : ''; } catch { /* page closing */ } return { id, ...e.state, url: u, live: job.viewers.has(id), recording: job.recordings.some((r) => r.sid === id) }; });
         return send(200, { sessions: list });
+      }
+      m = url.pathname.match(/^\/jobs\/([\w-]+)\/snapshot\/([\w-]+)$/);
+      if (m && req.method === 'GET') {
+        const job = jobs.get(m[1]); if (!job) return send(404, { error: 'unknown job' });
+        const e = job.sessions.get(m[2]); if (!e || !e.page) return send(404, { error: 'This user has no open browser right now' });
+        try { const buf = await e.page.screenshot({ type: 'jpeg', quality: 55, timeout: 5000 }); res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store', 'x-captured-at': String(Date.now()) }); return res.end(buf); }
+        catch { return send(503, { error: 'Screenshot could not be captured right now' }); }
+      }
+      m = url.pathname.match(/^\/jobs\/([\w-]+)\/snapshot\/([\w-]+)$/);
+      if (m && req.method === 'GET') {   // one user's CURRENT page as a screenshot (labelled as such, with its capture time); used when video is unavailable
+        const job = jobs.get(m[1]); if (!job) return send(404, { error: 'unknown job' });
+        const e = job.sessions.get(m[2]); if (!e || !e.page) return send(404, { error: 'This user has no open browser right now' });
+        try { const buf = await e.page.screenshot({ type: 'jpeg', quality: 55, timeout: 5000 }); res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'no-store', 'x-captured-at': String(Date.now()) }); return res.end(buf); }
+        catch { return send(503, { error: 'Screenshot could not be captured right now' }); }
       }
       m = url.pathname.match(/^\/jobs\/([\w-]+)\/live\/([\w-]+)$/);
       if (m && req.method === 'GET') {
@@ -165,6 +186,15 @@ export function createAgent({ token, allowedHosts = [] } = {}) {
           res.on('close', () => { if (job.viewers.get(m[2]) === h) job.viewers.delete(m[2]); });
         } catch (err) { if (process.env.LT_WORKER_LOG) console.error('live stream error:', err); res.end(); }
         return;
+      }
+      m = url.pathname.match(/^\/jobs\/([\w-]+)\/evidence$/);
+      if (m && req.method === 'GET') { const job = jobs.get(m[1]); if (!job) return send(404, { error: 'unknown job' }); return send(200, { users: [...job.evidence.values()] }); }
+      m = url.pathname.match(/^\/jobs\/([\w-]+)\/evidence\/([\w-]+)\/([\w.-]+\.(?:jpg|png))$/);
+      if (m && req.method === 'GET') {
+        const job = jobs.get(m[1]); const man = job && job.evidence.get(m[2]);
+        if (!man || !man.screenshots.some((x) => x.file === m[3])) return send(404, { error: 'unknown evidence file' });
+        const f = path.join(job.recDir, 'evidence', m[2], m[3]);
+        res.writeHead(200, { 'content-type': m[3].endsWith('.png') ? 'image/png' : 'image/jpeg', 'content-length': fs.statSync(f).size }); fs.createReadStream(f).pipe(res); return;
       }
       m = url.pathname.match(/^\/jobs\/([\w-]+)\/recordings$/);
       if (m && req.method === 'GET') { const job = jobs.get(m[1]); if (!job) return send(404, { error: 'unknown job' }); return send(200, { recordings: job.recordings }); }

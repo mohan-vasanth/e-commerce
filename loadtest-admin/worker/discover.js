@@ -122,7 +122,8 @@ export async function discoverSite(browser, cfg, emit, signal) {
     // ---------- 3. product details ----------
     sec('product details', 'running');
     const sample = [];
-    for (const c of R.categories) { const p = R.products.find((x) => x.category === c.name && !sample.includes(x)); if (p) sample.push(p); if (sample.length >= cfg.maxProducts) break; }
+    // up to two products per category: the first one may be sold out (disabled Add to cart), so a second gives the cart check something usable
+    for (const c of R.categories) { for (const p of R.products.filter((x) => x.category === c.name && !sample.includes(x)).slice(0, 2)) { sample.push(p); if (sample.length >= cfg.maxProducts) break; } if (sample.length >= cfg.maxProducts) break; }
     if (!sample.length) skip('product details', 'No products were discovered to open');
     else {
       for (const p of sample) {

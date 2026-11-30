@@ -211,3 +211,24 @@ describe('HTTP error rate is part of the verdict', () => {
     const none = run(1); none.snapshot.http = null; expect(evaluate(none, cfg.thresholds).checks.some((c) => c.name === 'HTTP request error rate')).toBe(false);
   });
 });
+
+import { parsePrice, eligiblePrice, PRICE_LIMIT_INR } from '../lib/price.js';
+describe('COD price eligibility (strictly below ₹10,000)', () => {
+  it('parses displayed prices in common formats', () => {
+    expect(parsePrice('₹9,999')).toBe(9999); expect(parsePrice('₹10,000')).toBe(10000); expect(parsePrice('Price: ₹12.25')).toBe(12.25); expect(parsePrice('Rs. 1,499.50')).toBe(1499.5);
+    expect(parsePrice('₹1471')).toBe(1471); expect(parsePrice('INR 25,000')).toBe(25000);
+    expect(parsePrice('Free')).toBeNull(); expect(parsePrice('')).toBeNull(); expect(parsePrice(null)).toBeNull();
+  });
+  it('below ₹10,000 is eligible; exactly ₹10,000 and anything above is NOT', () => {
+    expect(PRICE_LIMIT_INR).toBe(10000);
+    for (const p of [1, 12.25, 1499, 9999, 9999.99]) expect(eligiblePrice(p), String(p)).toBe(true);
+    for (const p of [10000, 10000.01, 10001, 25000, 1e6]) expect(eligiblePrice(p), String(p)).toBe(false);
+  });
+  it('an unreadable, zero, negative or non-numeric price is never eligible', () => {
+    for (const p of [null, undefined, NaN, 0, -5, '9999', Infinity]) expect(eligiblePrice(p), String(p)).toBe(false);
+  });
+  it('the limit can be lowered but never raised above ₹10,000', () => {
+    expect(eligiblePrice(4999, 5000)).toBe(true); expect(eligiblePrice(5000, 5000)).toBe(false);
+    expect(eligiblePrice(10001, 20000)).toBe(false); expect(eligiblePrice(10000, 99999)).toBe(false); expect(eligiblePrice(9999, 99999)).toBe(true);
+  });
+});

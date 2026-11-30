@@ -1,0 +1,209 @@
+{
+  "journey": "cod",
+  "sessionId": "u0001",
+  "runId": "T-20261130071732-873c",
+  "userId": "u0001",
+  "account": "u1***@t.test",
+  "mode": "full",
+  "startedAt": "2026-11-30T07:17:32.513Z",
+  "endedAt": "2026-11-30T07:17:40.013Z",
+  "product": {
+    "id": "prd_9999",
+    "name": "Copper Cable 90m",
+    "priceInr": 9999,
+    "priceText": "₹9,999",
+    "listingPrice": 9999,
+    "availability": "In stock",
+    "url": "http://127.0.0.1:53275/p/prd_9999/copper-cable-90m",
+    "limitInr": 10000,
+    "category": "House Wires & Cables"
+  },
+  "order": null,
+  "paymentMethod": null,
+  "orderStatus": null,
+  "apis": {
+    "add": {
+      "method": "POST",
+      "url": "http://127.0.0.1:53275/customer/v1/cart/lines",
+      "status": 500,
+      "ms": 49,
+      "requestBody": "{\"productId\":\"prd_9999\",\"quantity\":1}",
+      "responseBody": "{\"error\":\"cart unavailable\"}"
+    }
+  },
+  "steps": [
+    {
+      "id": "login",
+      "label": "Sign in",
+      "status": "PASS",
+      "at": "2026-11-30T07:17:33.815Z",
+      "ms": 129
+    },
+    {
+      "id": "discovery",
+      "label": "Product discovery",
+      "status": "PASS",
+      "at": "2026-11-30T07:17:37.711Z",
+      "details": "Explored 1 child category: House Wires & Cables (7 products, 3 eligible)",
+      "explored": [
+        {
+          "category": "House Wires & Cables",
+          "products": 7,
+          "eligible": 3,
+          "priceAtOrAboveLimit": 3,
+          "outOfStock": 1,
+          "priceUnreadable": 0
+        }
+      ]
+    },
+    {
+      "id": "eligibility",
+      "label": "Product eligibility (price below ₹10,000)",
+      "status": "PASS",
+      "at": "2026-11-30T07:17:39.260Z",
+      "details": "\"Copper Cable 90m\" is displayed at ₹9999, strictly below ₹10000; 3 product(s) at or above the limit were never selected",
+      "rejected": [],
+      "checks": [
+        {
+          "name": "Displayed price below ₹10,000",
+          "status": "PASS",
+          "detail": "₹9999"
+        },
+        {
+          "name": "In stock",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "label": "Product details",
+      "status": "PASS",
+      "at": "2026-11-30T07:17:39.286Z",
+      "checks": [
+        {
+          "name": "Product name",
+          "status": "PASS",
+          "detail": "Copper Cable 90m"
+        },
+        {
+          "name": "Product ID",
+          "status": "PASS",
+          "detail": "prd_9999"
+        },
+        {
+          "name": "Displayed price",
+          "status": "PASS",
+          "detail": "₹9999 (₹9,999)"
+        },
+        {
+          "name": "Availability",
+          "status": "PASS",
+          "detail": "In stock, Add to cart enabled"
+        }
+      ],
+      "screenshots": [
+        "product-details.png"
+      ],
+      "product": {
+        "id": "prd_9999",
+        "name": "Copper Cable 90m",
+        "priceInr": 9999,
+        "priceText": "₹9,999",
+        "listingPrice": 9999,
+        "availability": "In stock",
+        "url": "http://127.0.0.1:53275/p/prd_9999/copper-cable-90m",
+        "limitInr": 10000,
+        "category": "House Wires & Cables"
+      }
+    },
+    {
+      "id": "add_to_cart",
+      "label": "Add to Cart",
+      "status": "FAIL",
+      "at": "2026-11-30T07:17:40.012Z",
+      "api": {
+        "method": "POST",
+        "url": "http://127.0.0.1:53275/customer/v1/cart/lines",
+        "status": 500,
+        "ms": 49,
+        "requestBody": "{\"productId\":\"prd_9999\",\"quantity\":1}",
+        "responseBody": "{\"error\":\"cart unavailable\"}"
+      },
+      "checks": [
+        {
+          "name": "Backend response successful",
+          "status": "FAILED",
+          "detail": "POST /customer/v1/cart/lines -> HTTP 500 in 49 ms"
+        }
+      ],
+      "error": "Add to cart was rejected: HTTP 500"
+    },
+    {
+      "id": "cod_available",
+      "label": "COD availability",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:17:40.012Z",
+      "reason": "Not attempted because an earlier step did not pass."
+    },
+    {
+      "id": "place_order",
+      "label": "COD order placement",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:17:40.012Z",
+      "reason": "Not attempted because an earlier step did not pass."
+    },
+    {
+      "id": "verify_order",
+      "label": "Order verification (My Orders)",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:17:40.013Z",
+      "reason": "Not attempted because an earlier step did not pass."
+    },
+    {
+      "id": "cancel_order",
+      "label": "Order cancellation",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:17:40.013Z",
+      "reason": "Not attempted because an earlier step did not pass."
+    },
+    {
+      "id": "verify_cancel",
+      "label": "Cancellation verification",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:17:40.013Z",
+      "reason": "Not attempted because an earlier step did not pass."
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "product-details",
+      "file": "product-details.png",
+      "size": 14979,
+      "at": "2026-11-30T07:17:39.286Z",
+      "url": "http://127.0.0.1:53275/p/prd_9999/copper-cable-90m",
+      "runId": "T-20261130071732-873c",
+      "userId": "u0001",
+      "productId": "prd_9999",
+      "productName": "Copper Cable 90m",
+      "orderId": null
+    },
+    {
+      "name": "error-add-to-cart",
+      "file": "error-add-to-cart.png",
+      "size": 15600,
+      "at": "2026-11-30T07:17:40.012Z",
+      "url": "http://127.0.0.1:53275/p/prd_9999/copper-cable-90m",
+      "runId": "T-20261130071732-873c",
+      "userId": "u0001",
+      "productId": "prd_9999",
+      "productName": "Copper Cable 90m",
+      "orderId": null
+    }
+  ],
+  "notes": [],
+  "verdict": "FAIL",
+  "cleanup": null,
+  "blockedReason": null,
+  "worker": "local"
+}

@@ -1,0 +1,1123 @@
+{
+  "testId": "T-20261130044030-28f6",
+  "testType": "Low Testing (real browser sessions)",
+  "result": "FAIL",
+  "resultReasons": [
+    "Missing validation data: Add-to-cart response P95, Add-to-cart response success rate, Remove from cart P95, Remove from cart success rate"
+  ],
+  "status": "completed",
+  "startedAt": "2026-11-30T04:40:30.866Z",
+  "endedAt": "2026-11-30T04:40:59.201Z",
+  "durationSeconds": 28,
+  "config": {
+    "journey": "evidence",
+    "scenario": "smoke",
+    "targetUrl": "https://pp.asuremart.com",
+    "mode": "headless",
+    "users": 3,
+    "rampUpMinutes": 0.4,
+    "durationMinutes": 0.2,
+    "timeoutSeconds": 45,
+    "loginMode": "password",
+    "otpSelector": "",
+    "otpSubmitSelector": "",
+    "signedOutSelector": "",
+    "loginUrl": "",
+    "loginPath": "",
+    "authenticatedPath": "",
+    "usernameSelector": "",
+    "passwordSelector": "",
+    "submitSelector": "",
+    "successSelector": "",
+    "failureSelector": "",
+    "accountsProvided": 0,
+    "recording": "off",
+    "liveView": true,
+    "evidence": {
+      "navLabel": "Electrical",
+      "cartPath": "/cart",
+      "requireLogin": false
+    },
+    "shop": {
+      "depth": "evidence"
+    }
+  },
+  "workers": [
+    {
+      "id": "local",
+      "kind": "local",
+      "assigned": 3
+    }
+  ],
+  "measurementNotes": {
+    "realBrowserSessions": "Each user is a real Playwright Chromium session (isolated context + tab).",
+    "simulatedVirtualUsers": "None - no simulated users are counted.",
+    "httpApiRequests": "Not used in this run (optional k6 HTTP load is separate).",
+    "serverSideMetrics": "Target-server CPU/memory are not collected by this tool; load-generator resources are shown from the workers."
+  },
+  "navigationMetrics": {
+    "note": "Full page navigations measured in the browser (Navigation Timing). One user makes many of these.",
+    "pageNavigations": 12,
+    "pageLoad": {
+      "n": 12,
+      "avg": 2488,
+      "p90": 5680,
+      "p95": 5685,
+      "p99": 5685,
+      "max": 5685
+    }
+  },
+  "httpMetrics": {
+    "note": "Requests made by the real browsers (pages, scripts, images, XHR/fetch). Not server-side logs, and not one request per user. Requests the browser itself cancelled (for example when a user moved to the next page) are not counted as errors.",
+    "target": {
+      "requests": 1095,
+      "status": {
+        "2xx": 1092,
+        "3xx": 0,
+        "4xx": 3,
+        "5xx": 0,
+        "failed": 0
+      },
+      "errors": 3,
+      "errorRate": 0.3,
+      "cached": 0,
+      "aborted": 0,
+      "rps": 38.6,
+      "n": 1095,
+      "avg": 137,
+      "p50": 82,
+      "p95": 396,
+      "p99": 396,
+      "max": 408,
+      "min": 0
+    },
+    "thirdParty": {
+      "requests": 381,
+      "errors": 0
+    },
+    "sections": [
+      {
+        "section": "Homepage",
+        "requests": 588,
+        "status": {
+          "2xx": 0,
+          "3xx": 0,
+          "4xx": 0,
+          "5xx": 0,
+          "failed": 0
+        },
+        "errors": 0,
+        "errorRate": 0,
+        "cached": 0,
+        "aborted": 0,
+        "rps": 20.8,
+        "n": 588,
+        "avg": 202,
+        "p50": 260,
+        "p95": 387.057,
+        "p99": 387.057,
+        "max": 387,
+        "min": 1
+      },
+      {
+        "section": "Product list",
+        "requests": 471,
+        "status": {
+          "2xx": 0,
+          "3xx": 0,
+          "4xx": 0,
+          "5xx": 0,
+          "failed": 0
+        },
+        "errors": 0,
+        "errorRate": 0,
+        "cached": 0,
+        "aborted": 0,
+        "rps": 16.6,
+        "n": 471,
+        "avg": 62,
+        "p50": 82,
+        "p95": 95,
+        "p99": 110,
+        "max": 127,
+        "min": 0
+      },
+      {
+        "section": "Category",
+        "requests": 27,
+        "status": {
+          "2xx": 0,
+          "3xx": 0,
+          "4xx": 0,
+          "5xx": 0,
+          "failed": 0
+        },
+        "errors": 0,
+        "errorRate": 0,
+        "cached": 0,
+        "aborted": 0,
+        "rps": 1,
+        "n": 27,
+        "avg": 51,
+        "p50": 29,
+        "p95": 196,
+        "p99": 408.273,
+        "max": 408,
+        "min": 2
+      },
+      {
+        "section": "Product page",
+        "requests": 9,
+        "status": {
+          "2xx": 0,
+          "3xx": 0,
+          "4xx": 3,
+          "5xx": 0,
+          "failed": 0
+        },
+        "errors": 3,
+        "errorRate": 33.3,
+        "cached": 0,
+        "aborted": 0,
+        "rps": 0.3,
+        "n": 9,
+        "avg": 36,
+        "p50": 25,
+        "p95": 75.489,
+        "p99": 75.489,
+        "max": 75,
+        "min": 21
+      }
+    ]
+  },
+  "journeys": {
+    "completed": 0,
+    "failed": 3,
+    "note": "A journey is one user finishing the whole configured flow."
+  },
+  "evidence": [
+    {
+      "sessionId": "u0001",
+      "startedAt": "2026-11-30T04:40:30.953Z",
+      "endedAt": "2026-11-30T04:40:42.515Z",
+      "product": {
+        "id": "prd_06gvdkjzxds6sd5f6ns8x0qd6r",
+        "name": "6.0 Sqmm House Wiring Cable 90Mtrs",
+        "url": "https://pp.asuremart.com/p/prd_06gvdkjzxds6sd5f6ns8x0qd6r/6-0-sqmm-house-wiring-cable-90mtrs"
+      },
+      "steps": [
+        {
+          "id": "homepage",
+          "label": "Homepage",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:33.556Z",
+          "ms": 2500,
+          "screenshots": [
+            "01-homepage.jpg"
+          ]
+        },
+        {
+          "id": "navigation",
+          "label": "Electrical navigation",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:34.005Z",
+          "details": "Menu item \"Electrical\" found",
+          "screenshots": [
+            "02-navigation-electrical.jpg"
+          ]
+        },
+        {
+          "id": "parent_category",
+          "label": "Parent category",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:35.023Z",
+          "ms": 958,
+          "details": "Page heading: \"Electrical\"",
+          "url": "https://pp.asuremart.com/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical",
+          "screenshots": [
+            "03-parent-category.jpg"
+          ]
+        },
+        {
+          "id": "child_category",
+          "label": "Child category",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:36.028Z",
+          "ms": 956,
+          "childName": "House Wires & Cables",
+          "details": "Selected \"House Wires & Cables\": 72 -> 24 product links, URL updated",
+          "url": "https://pp.asuremart.com/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical",
+          "screenshots": [
+            "04-child-category.jpg"
+          ]
+        },
+        {
+          "id": "product",
+          "label": "Product details",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:41.764Z",
+          "ms": 5680,
+          "product": {
+            "id": "prd_06gvdkjzxds6sd5f6ns8x0qd6r",
+            "name": "6.0 Sqmm House Wiring Cable 90Mtrs",
+            "url": "https://pp.asuremart.com/p/prd_06gvdkjzxds6sd5f6ns8x0qd6r/6-0-sqmm-house-wiring-cable-90mtrs"
+          },
+          "details": "First in-stock product: \"6.0 Sqmm House Wiring Cable 90Mtrs\"",
+          "skippedOutOfStock": [],
+          "screenshots": [
+            "05-product-details.jpg"
+          ]
+        },
+        {
+          "id": "add_to_cart",
+          "label": "Add to cart",
+          "status": "FAILED",
+          "at": "2026-11-30T04:40:42.515Z",
+          "api": {
+            "method": "POST",
+            "url": "https://pp.asuremart.com/customer/v1/cart/lines",
+            "status": 401,
+            "ms": 50,
+            "requestBody": "{\"listing_id\":\"lst_06gvdnymz5rah6zzb46vpgy274\",\"quantity\":1,\"added_from\":\"pdp\"}",
+            "responseBody": "{\"status\":401,\"title\":\"Sign in required\",\"type\":\"https://asuremart.com/problems/unauthenticated\"}\n"
+          },
+          "checks": [
+            {
+              "name": "Backend response successful",
+              "status": "FAILED",
+              "detail": "POST /customer/v1/cart/lines -> HTTP 401 in 50 ms"
+            },
+            {
+              "name": "Correct product identifier in the request/response",
+              "status": "INFO",
+              "detail": "the API payload does not contain the product id; identity is confirmed through the cart instead"
+            }
+          ],
+          "error": "Add to cart was rejected: HTTP 401"
+        },
+        {
+          "id": "remove",
+          "label": "Remove from cart",
+          "status": "SKIPPED",
+          "at": "2026-11-30T04:40:42.515Z",
+          "details": "Not attempted: Add to cart did not succeed."
+        }
+      ],
+      "screenshots": [
+        {
+          "name": "homepage",
+          "file": "01-homepage.jpg",
+          "size": 108267,
+          "at": "2026-11-30T04:40:33.555Z",
+          "url": "https://pp.asuremart.com/",
+          "path": "evidence/u0001/01-homepage.jpg"
+        },
+        {
+          "name": "navigation-electrical",
+          "file": "02-navigation-electrical.jpg",
+          "size": 76486,
+          "at": "2026-11-30T04:40:34.005Z",
+          "url": "https://pp.asuremart.com/",
+          "path": "evidence/u0001/02-navigation-electrical.jpg"
+        },
+        {
+          "name": "parent-category",
+          "file": "03-parent-category.jpg",
+          "size": 76879,
+          "at": "2026-11-30T04:40:35.023Z",
+          "url": "https://pp.asuremart.com/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical",
+          "path": "evidence/u0001/03-parent-category.jpg"
+        },
+        {
+          "name": "child-category",
+          "file": "04-child-category.jpg",
+          "size": 75080,
+          "at": "2026-11-30T04:40:36.028Z",
+          "url": "https://pp.asuremart.com/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical",
+          "path": "evidence/u0001/04-child-category.jpg"
+        },
+        {
+          "name": "product-details",
+          "file": "05-product-details.jpg",
+          "size": 83410,
+          "at": "2026-11-30T04:40:41.764Z",
+          "url": "https://pp.asuremart.com/p/prd_06gvdkjzxds6sd5f6ns8x0qd6r/6-0-sqmm-house-wiring-cable-90mtrs",
+          "path": "evidence/u0001/05-product-details.jpg"
+        },
+        {
+          "name": "error-add-to-cart",
+          "file": "06-error-add-to-cart.jpg",
+          "size": 41685,
+          "at": "2026-11-30T04:40:42.514Z",
+          "url": "https://pp.asuremart.com/account/sign-in",
+          "path": "evidence/u0001/06-error-add-to-cart.jpg"
+        }
+      ],
+      "notes": [],
+      "verdict": "FAILED",
+      "cleanup": {
+        "status": "SKIPPED",
+        "note": "Removal was not attempted because the product was not added to the cart."
+      },
+      "worker": "local"
+    },
+    {
+      "sessionId": "u0002",
+      "startedAt": "2026-11-30T04:40:38.881Z",
+      "endedAt": "2026-11-30T04:40:50.148Z",
+      "product": {
+        "id": "prd_06gvdkjzxds6sd5f6ns8x0qd6r",
+        "name": "6.0 Sqmm House Wiring Cable 90Mtrs",
+        "url": "https://pp.asuremart.com/p/prd_06gvdkjzxds6sd5f6ns8x0qd6r/6-0-sqmm-house-wiring-cable-90mtrs"
+      },
+      "steps": [
+        {
+          "id": "homepage",
+          "label": "Homepage",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:41.227Z",
+          "ms": 2241,
+          "screenshots": [
+            "01-homepage.jpg"
+          ]
+        },
+        {
+          "id": "navigation",
+          "label": "Electrical navigation",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:41.706Z",
+          "details": "Menu item \"Electrical\" found",
+          "screenshots": [
+            "02-navigation-electrical.jpg"
+          ]
+        },
+        {
+          "id": "parent_category",
+          "label": "Parent category",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:42.746Z",
+          "ms": 972,
+          "details": "Page heading: \"Electrical\"",
+          "url": "https://pp.asuremart.com/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical",
+          "screenshots": [
+            "03-parent-category.jpg"
+          ]
+        },
+        {
+          "id": "child_category",
+          "label": "Child category",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:43.673Z",
+          "ms": 883,
+          "childName": "House Wires & Cables",
+          "details": "Selected \"House Wires & Cables\": 72 -> 24 product links, URL updated",
+          "url": "https://pp.asuremart.com/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical",
+          "screenshots": [
+            "04-child-category.jpg"
+          ]
+        },
+        {
+          "id": "product",
+          "label": "Product details",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:49.412Z",
+          "ms": 5680,
+          "product": {
+            "id": "prd_06gvdkjzxds6sd5f6ns8x0qd6r",
+            "name": "6.0 Sqmm House Wiring Cable 90Mtrs",
+            "url": "https://pp.asuremart.com/p/prd_06gvdkjzxds6sd5f6ns8x0qd6r/6-0-sqmm-house-wiring-cable-90mtrs"
+          },
+          "details": "First in-stock product: \"6.0 Sqmm House Wiring Cable 90Mtrs\"",
+          "skippedOutOfStock": [],
+          "screenshots": [
+            "05-product-details.jpg"
+          ]
+        },
+        {
+          "id": "add_to_cart",
+          "label": "Add to cart",
+          "status": "FAILED",
+          "at": "2026-11-30T04:40:50.148Z",
+          "api": {
+            "method": "POST",
+            "url": "https://pp.asuremart.com/customer/v1/cart/lines",
+            "status": 401,
+            "ms": 75,
+            "requestBody": "{\"listing_id\":\"lst_06gvdnymz5rah6zzb46vpgy274\",\"quantity\":1,\"added_from\":\"pdp\"}",
+            "responseBody": "{\"status\":401,\"title\":\"Sign in required\",\"type\":\"https://asuremart.com/problems/unauthenticated\"}\n"
+          },
+          "checks": [
+            {
+              "name": "Backend response successful",
+              "status": "FAILED",
+              "detail": "POST /customer/v1/cart/lines -> HTTP 401 in 75 ms"
+            },
+            {
+              "name": "Correct product identifier in the request/response",
+              "status": "INFO",
+              "detail": "the API payload does not contain the product id; identity is confirmed through the cart instead"
+            }
+          ],
+          "error": "Add to cart was rejected: HTTP 401"
+        },
+        {
+          "id": "remove",
+          "label": "Remove from cart",
+          "status": "SKIPPED",
+          "at": "2026-11-30T04:40:50.148Z",
+          "details": "Not attempted: Add to cart did not succeed."
+        }
+      ],
+      "screenshots": [
+        {
+          "name": "homepage",
+          "file": "01-homepage.jpg",
+          "size": 108287,
+          "at": "2026-11-30T04:40:41.226Z",
+          "url": "https://pp.asuremart.com/",
+          "path": "evidence/u0002/01-homepage.jpg"
+        },
+        {
+          "name": "navigation-electrical",
+          "file": "02-navigation-electrical.jpg",
+          "size": 76486,
+          "at": "2026-11-30T04:40:41.706Z",
+          "url": "https://pp.asuremart.com/",
+          "path": "evidence/u0002/02-navigation-electrical.jpg"
+        },
+        {
+          "name": "parent-category",
+          "file": "03-parent-category.jpg",
+          "size": 75194,
+          "at": "2026-11-30T04:40:42.746Z",
+          "url": "https://pp.asuremart.com/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical",
+          "path": "evidence/u0002/03-parent-category.jpg"
+        },
+        {
+          "name": "child-category",
+          "file": "04-child-category.jpg",
+          "size": 75080,
+          "at": "2026-11-30T04:40:43.673Z",
+          "url": "https://pp.asuremart.com/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical",
+          "path": "evidence/u0002/04-child-category.jpg"
+        },
+        {
+          "name": "product-details",
+          "file": "05-product-details.jpg",
+          "size": 83410,
+          "at": "2026-11-30T04:40:49.411Z",
+          "url": "https://pp.asuremart.com/p/prd_06gvdkjzxds6sd5f6ns8x0qd6r/6-0-sqmm-house-wiring-cable-90mtrs",
+          "path": "evidence/u0002/05-product-details.jpg"
+        },
+        {
+          "name": "error-add-to-cart",
+          "file": "06-error-add-to-cart.jpg",
+          "size": 41696,
+          "at": "2026-11-30T04:40:50.148Z",
+          "url": "https://pp.asuremart.com/account/sign-in",
+          "path": "evidence/u0002/06-error-add-to-cart.jpg"
+        }
+      ],
+      "notes": [],
+      "verdict": "FAILED",
+      "cleanup": {
+        "status": "SKIPPED",
+        "note": "Removal was not attempted because the product was not added to the cart."
+      },
+      "worker": "local"
+    },
+    {
+      "sessionId": "u0003",
+      "startedAt": "2026-11-30T04:40:46.886Z",
+      "endedAt": "2026-11-30T04:40:58.409Z",
+      "product": {
+        "id": "prd_06gvdkjzxds6sd5f6ns8x0qd6r",
+        "name": "6.0 Sqmm House Wiring Cable 90Mtrs",
+        "url": "https://pp.asuremart.com/p/prd_06gvdkjzxds6sd5f6ns8x0qd6r/6-0-sqmm-house-wiring-cable-90mtrs"
+      },
+      "steps": [
+        {
+          "id": "homepage",
+          "label": "Homepage",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:49.297Z",
+          "ms": 2317,
+          "screenshots": [
+            "01-homepage.jpg"
+          ]
+        },
+        {
+          "id": "navigation",
+          "label": "Electrical navigation",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:49.766Z",
+          "details": "Menu item \"Electrical\" found",
+          "screenshots": [
+            "02-navigation-electrical.jpg"
+          ]
+        },
+        {
+          "id": "parent_category",
+          "label": "Parent category",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:50.948Z",
+          "ms": 1114,
+          "details": "Page heading: \"Electrical\"",
+          "url": "https://pp.asuremart.com/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical",
+          "screenshots": [
+            "03-parent-category.jpg"
+          ]
+        },
+        {
+          "id": "child_category",
+          "label": "Child category",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:51.876Z",
+          "ms": 875,
+          "childName": "House Wires & Cables",
+          "details": "Selected \"House Wires & Cables\": 72 -> 24 product links, URL updated",
+          "url": "https://pp.asuremart.com/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical",
+          "screenshots": [
+            "04-child-category.jpg"
+          ]
+        },
+        {
+          "id": "product",
+          "label": "Product details",
+          "status": "PASS",
+          "at": "2026-11-30T04:40:57.617Z",
+          "ms": 5685,
+          "product": {
+            "id": "prd_06gvdkjzxds6sd5f6ns8x0qd6r",
+            "name": "6.0 Sqmm House Wiring Cable 90Mtrs",
+            "url": "https://pp.asuremart.com/p/prd_06gvdkjzxds6sd5f6ns8x0qd6r/6-0-sqmm-house-wiring-cable-90mtrs"
+          },
+          "details": "First in-stock product: \"6.0 Sqmm House Wiring Cable 90Mtrs\"",
+          "skippedOutOfStock": [],
+          "screenshots": [
+            "05-product-details.jpg"
+          ]
+        },
+        {
+          "id": "add_to_cart",
+          "label": "Add to cart",
+          "status": "FAILED",
+          "at": "2026-11-30T04:40:58.409Z",
+          "api": {
+            "method": "POST",
+            "url": "https://pp.asuremart.com/customer/v1/cart/lines",
+            "status": 401,
+            "ms": 51,
+            "requestBody": "{\"listing_id\":\"lst_06gvdnymz5rah6zzb46vpgy274\",\"quantity\":1,\"added_from\":\"pdp\"}",
+            "responseBody": "{\"status\":401,\"title\":\"Sign in required\",\"type\":\"https://asuremart.com/problems/unauthenticated\"}\n"
+          },
+          "checks": [
+            {
+              "name": "Backend response successful",
+              "status": "FAILED",
+              "detail": "POST /customer/v1/cart/lines -> HTTP 401 in 51 ms"
+            },
+            {
+              "name": "Correct product identifier in the request/response",
+              "status": "INFO",
+              "detail": "the API payload does not contain the product id; identity is confirmed through the cart instead"
+            }
+          ],
+          "error": "Add to cart was rejected: HTTP 401"
+        },
+        {
+          "id": "remove",
+          "label": "Remove from cart",
+          "status": "SKIPPED",
+          "at": "2026-11-30T04:40:58.409Z",
+          "details": "Not attempted: Add to cart did not succeed."
+        }
+      ],
+      "screenshots": [
+        {
+          "name": "homepage",
+          "file": "01-homepage.jpg",
+          "size": 108281,
+          "at": "2026-11-30T04:40:49.297Z",
+          "url": "https://pp.asuremart.com/",
+          "path": "evidence/u0003/01-homepage.jpg"
+        },
+        {
+          "name": "navigation-electrical",
+          "file": "02-navigation-electrical.jpg",
+          "size": 76486,
+          "at": "2026-11-30T04:40:49.766Z",
+          "url": "https://pp.asuremart.com/",
+          "path": "evidence/u0003/02-navigation-electrical.jpg"
+        },
+        {
+          "name": "parent-category",
+          "file": "03-parent-category.jpg",
+          "size": 76825,
+          "at": "2026-11-30T04:40:50.947Z",
+          "url": "https://pp.asuremart.com/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical",
+          "path": "evidence/u0003/03-parent-category.jpg"
+        },
+        {
+          "name": "child-category",
+          "file": "04-child-category.jpg",
+          "size": 75080,
+          "at": "2026-11-30T04:40:51.876Z",
+          "url": "https://pp.asuremart.com/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical",
+          "path": "evidence/u0003/04-child-category.jpg"
+        },
+        {
+          "name": "product-details",
+          "file": "05-product-details.jpg",
+          "size": 83410,
+          "at": "2026-11-30T04:40:57.617Z",
+          "url": "https://pp.asuremart.com/p/prd_06gvdkjzxds6sd5f6ns8x0qd6r/6-0-sqmm-house-wiring-cable-90mtrs",
+          "path": "evidence/u0003/05-product-details.jpg"
+        },
+        {
+          "name": "error-add-to-cart",
+          "file": "06-error-add-to-cart.jpg",
+          "size": 41672,
+          "at": "2026-11-30T04:40:58.409Z",
+          "url": "https://pp.asuremart.com/account/sign-in",
+          "path": "evidence/u0003/06-error-add-to-cart.jpg"
+        }
+      ],
+      "notes": [],
+      "verdict": "FAILED",
+      "cleanup": {
+        "status": "SKIPPED",
+        "note": "Removal was not attempted because the product was not added to the cart."
+      },
+      "worker": "local"
+    }
+  ],
+  "sectionResults": [
+    {
+      "section": "Homepage",
+      "steps": 3,
+      "stepsOk": 3,
+      "stepsFailed": 0,
+      "avgStepMs": 2353,
+      "p95StepMs": 2500,
+      "requests": 588,
+      "requestErrors": 0,
+      "requestErrorRate": 0,
+      "avgRequestMs": 202,
+      "p95RequestMs": 387.057
+    },
+    {
+      "section": "Category",
+      "steps": 3,
+      "stepsOk": 3,
+      "stepsFailed": 0,
+      "avgStepMs": 1015,
+      "p95StepMs": 1114,
+      "requests": 27,
+      "requestErrors": 0,
+      "requestErrorRate": 0,
+      "avgRequestMs": 51,
+      "p95RequestMs": 196
+    },
+    {
+      "section": "Product list",
+      "steps": 3,
+      "stepsOk": 3,
+      "stepsFailed": 0,
+      "avgStepMs": 905,
+      "p95StepMs": 956,
+      "requests": 471,
+      "requestErrors": 0,
+      "requestErrorRate": 0,
+      "avgRequestMs": 62,
+      "p95RequestMs": 95
+    },
+    {
+      "section": "Product page",
+      "steps": 3,
+      "stepsOk": 3,
+      "stepsFailed": 0,
+      "avgStepMs": 5682,
+      "p95StepMs": 5685,
+      "requests": 9,
+      "requestErrors": 3,
+      "requestErrorRate": 33.3,
+      "avgRequestMs": 36,
+      "p95RequestMs": 75.489
+    }
+  ],
+  "recommendations": [
+    {
+      "level": "info",
+      "text": "No problems were found in this run. To learn the real limit, run a Threshold test next."
+    }
+  ],
+  "threshold": null,
+  "summary": {
+    "users": 3,
+    "started": 3,
+    "active": 0,
+    "successful": 0,
+    "failed": 3,
+    "attempts": 3,
+    "usersReported": 3,
+    "crashes": 0,
+    "timeouts": 0,
+    "navFailures": 0,
+    "functional": 3,
+    "botProtection": 0,
+    "authFailures": 0,
+    "unresponsive": 0,
+    "other": 0,
+    "workerLost": 0,
+    "postLoginFailures": 0,
+    "unverified": 0,
+    "successPct": 0,
+    "pageLoad": {
+      "n": 12,
+      "avg": 2488,
+      "p90": 5680,
+      "p95": 5685,
+      "p99": 5685,
+      "max": 5685
+    },
+    "loginResponse": {
+      "n": 0,
+      "avg": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "max": null
+    },
+    "login": {
+      "n": 0,
+      "avg": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "max": null
+    }
+  },
+  "steps": {
+    "homepage": {
+      "n": 3,
+      "avg": 2353,
+      "p90": 2500,
+      "p95": 2500,
+      "p99": 2500,
+      "max": 2500,
+      "ok": 3,
+      "fail": 0,
+      "unverified": 0,
+      "successPct": 100
+    },
+    "category": {
+      "n": 3,
+      "avg": 1015,
+      "p90": 1114,
+      "p95": 1114,
+      "p99": 1114,
+      "max": 1114,
+      "ok": 3,
+      "fail": 0,
+      "unverified": 0,
+      "successPct": 100
+    },
+    "listing": {
+      "n": 3,
+      "avg": 905,
+      "p90": 956,
+      "p95": 956,
+      "p99": 956,
+      "max": 956,
+      "ok": 3,
+      "fail": 0,
+      "unverified": 0,
+      "successPct": 100
+    },
+    "product": {
+      "n": 3,
+      "avg": 5682,
+      "p90": 5685,
+      "p95": 5685,
+      "p99": 5685,
+      "max": 5685,
+      "ok": 3,
+      "fail": 0,
+      "unverified": 0,
+      "successPct": 100
+    }
+  },
+  "funnel": {
+    "productSelections": 3,
+    "addToCart": 0,
+    "checkouts": 0,
+    "orders": 0
+  },
+  "journeyType": "evidence",
+  "checks": [
+    {
+      "name": "Shopping journey success rate",
+      "value": "0%",
+      "threshold": ">= 95%",
+      "status": "fail"
+    },
+    {
+      "name": "Homepage load P95",
+      "value": "2500 ms",
+      "threshold": "< 5000 ms",
+      "status": "pass"
+    },
+    {
+      "name": "Product detail load P95",
+      "value": "5685 ms",
+      "threshold": "< 5000 ms",
+      "status": "fail"
+    },
+    {
+      "name": "Add-to-cart response P95",
+      "value": "No data",
+      "threshold": "< 3000 ms",
+      "status": "no-data"
+    },
+    {
+      "name": "Add-to-cart response success rate",
+      "value": null,
+      "threshold": ">= 95%",
+      "status": "no-data"
+    },
+    {
+      "name": "Remove from cart P95",
+      "value": "No data",
+      "threshold": "< 3000 ms",
+      "status": "no-data"
+    },
+    {
+      "name": "Remove from cart success rate",
+      "value": null,
+      "threshold": ">= 95%",
+      "status": "no-data"
+    },
+    {
+      "name": "Browser crashes",
+      "value": 0,
+      "threshold": "<= 0",
+      "status": "pass"
+    },
+    {
+      "name": "Timeouts",
+      "value": 0,
+      "threshold": "<= 0",
+      "status": "pass"
+    },
+    {
+      "name": "Add to cart verified (API + cart)",
+      "value": "0/3 verified, 3 failed, 0 unverified, 0 skipped",
+      "threshold": "every user verified",
+      "status": "fail"
+    },
+    {
+      "name": "Remove from cart verified (API + cart)",
+      "value": "0/3 verified, 0 failed, 0 unverified, 3 skipped",
+      "threshold": "every user verified",
+      "status": "no-data"
+    },
+    {
+      "name": "HTTP request error rate",
+      "value": "0.3%",
+      "threshold": "<= 5%",
+      "status": "pass"
+    }
+  ],
+  "errorSummary": [
+    {
+      "category": "functional_failure",
+      "step": "add_to_cart",
+      "message": "Add to cart: Add to cart was rejected: HTTP 401",
+      "count": 3
+    }
+  ],
+  "errors": [
+    {
+      "t": 1796013642515,
+      "sessionId": "u0001",
+      "category": "functional_failure",
+      "step": "add_to_cart",
+      "message": "Add to cart: Add to cart was rejected: HTTP 401"
+    },
+    {
+      "t": 1796013650148,
+      "sessionId": "u0002",
+      "category": "functional_failure",
+      "step": "add_to_cart",
+      "message": "Add to cart: Add to cart was rejected: HTTP 401"
+    },
+    {
+      "t": 1796013658409,
+      "sessionId": "u0003",
+      "category": "functional_failure",
+      "step": "add_to_cart",
+      "message": "Add to cart: Add to cart was rejected: HTTP 401"
+    }
+  ],
+  "findings": [
+    "Slowest step by P95: Product detail load (5685 ms).",
+    "3 functional failure(s) (missing products, empty cart, wrong cart total, selector mismatch): verify the configured selectors against the real page, and check stock/pricing data on staging."
+  ],
+  "series": [
+    {
+      "t": 1796013631882,
+      "active": 1,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 4.8,
+      "memPct": 79.5,
+      "rps": 144.7
+    },
+    {
+      "t": 1796013633906,
+      "active": 1,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": 2500,
+      "avgLoginMs": null,
+      "cpuPct": 34.1,
+      "memPct": 79.2,
+      "rps": 24.2
+    },
+    {
+      "t": 1796013635924,
+      "active": 1,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": 958,
+      "avgLoginMs": null,
+      "cpuPct": 19.1,
+      "memPct": 79.1,
+      "rps": 4.5
+    },
+    {
+      "t": 1796013637939,
+      "active": 1,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": 956,
+      "avgLoginMs": null,
+      "cpuPct": 20.5,
+      "memPct": 77.9,
+      "rps": 77.9
+    },
+    {
+      "t": 1796013639950,
+      "active": 2,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 15.9,
+      "memPct": 77.8,
+      "rps": 73.6
+    },
+    {
+      "t": 1796013641968,
+      "active": 2,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": 3961,
+      "avgLoginMs": null,
+      "cpuPct": 19.9,
+      "memPct": 79.3,
+      "rps": 28.2
+    },
+    {
+      "t": 1796013643998,
+      "active": 1,
+      "successful": 0,
+      "failed": 1,
+      "avgPageLoadMs": 928,
+      "avgLoginMs": null,
+      "cpuPct": 32.6,
+      "memPct": 77.8,
+      "rps": 63.5
+    },
+    {
+      "t": 1796013646027,
+      "active": 1,
+      "successful": 0,
+      "failed": 1,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 28.2,
+      "memPct": 78.9,
+      "rps": 15.3
+    },
+    {
+      "t": 1796013648053,
+      "active": 2,
+      "successful": 0,
+      "failed": 1,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 18.9,
+      "memPct": 79,
+      "rps": 73.1
+    },
+    {
+      "t": 1796013650074,
+      "active": 2,
+      "successful": 0,
+      "failed": 1,
+      "avgPageLoadMs": 3999,
+      "avgLoginMs": null,
+      "cpuPct": 26.8,
+      "memPct": 80.2,
+      "rps": 27.2
+    },
+    {
+      "t": 1796013652100,
+      "active": 1,
+      "successful": 0,
+      "failed": 2,
+      "avgPageLoadMs": 995,
+      "avgLoginMs": null,
+      "cpuPct": 24.3,
+      "memPct": 78.6,
+      "rps": 60.2
+    },
+    {
+      "t": 1796013654137,
+      "active": 1,
+      "successful": 0,
+      "failed": 2,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 28.9,
+      "memPct": 78.9,
+      "rps": 19.6
+    },
+    {
+      "t": 1796013656166,
+      "active": 1,
+      "successful": 0,
+      "failed": 2,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 19.4,
+      "memPct": 78.7,
+      "rps": 0
+    },
+    {
+      "t": 1796013658188,
+      "active": 1,
+      "successful": 0,
+      "failed": 2,
+      "avgPageLoadMs": 5685,
+      "avgLoginMs": null,
+      "cpuPct": 18.1,
+      "memPct": 79.4,
+      "rps": 1.5
+    }
+  ]
+}

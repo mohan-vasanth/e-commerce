@@ -1,0 +1,311 @@
+{
+  "journey": "cod",
+  "sessionId": "u0001",
+  "runId": "T-20261130054719-fcfe",
+  "userId": "u0001",
+  "account": "u1***@t.test",
+  "mode": "full",
+  "startedAt": "2026-11-30T05:47:19.349Z",
+  "endedAt": "2026-11-30T05:47:32.363Z",
+  "product": {
+    "id": "prd_9999",
+    "name": "Copper Cable 90m",
+    "priceInr": 9999,
+    "priceText": "₹9,999",
+    "listingPrice": 9999,
+    "availability": "In stock",
+    "url": "http://127.0.0.1:61341/p/prd_9999/copper-cable-90m",
+    "limitInr": 10000,
+    "category": "House Wires & Cables"
+  },
+  "order": null,
+  "paymentMethod": "COD",
+  "orderStatus": null,
+  "apis": {
+    "add": {
+      "method": "POST",
+      "url": "http://127.0.0.1:61341/customer/v1/cart/lines",
+      "status": 200,
+      "ms": 48,
+      "requestBody": "{\"productId\":\"prd_9999\",\"quantity\":1}",
+      "responseBody": "{\"lineId\":\"ln_e80620\",\"productId\":\"prd_9999\",\"name\":\"Copper Cable 90m\",\"price\":9999,\"quantity\":1,\"message\":\"Added to cart\"}"
+    },
+    "order": {
+      "method": "POST",
+      "url": "http://127.0.0.1:61341/customer/v1/orders",
+      "status": 200,
+      "ms": 45,
+      "requestBody": "{\"paymentMethod\":\"cod\"}",
+      "responseBody": ""
+    }
+  },
+  "steps": [
+    {
+      "id": "login",
+      "label": "Sign in",
+      "status": "PASS",
+      "at": "2026-11-30T05:47:20.714Z",
+      "ms": 212
+    },
+    {
+      "id": "discovery",
+      "label": "Product discovery",
+      "status": "PASS",
+      "at": "2026-11-30T05:47:24.645Z",
+      "details": "Explored 1 child category: House Wires & Cables (7 products, 3 eligible)",
+      "explored": [
+        {
+          "category": "House Wires & Cables",
+          "products": 7,
+          "eligible": 3,
+          "priceAtOrAboveLimit": 3,
+          "outOfStock": 1,
+          "priceUnreadable": 0
+        }
+      ]
+    },
+    {
+      "id": "eligibility",
+      "label": "Product eligibility (price below ₹10,000)",
+      "status": "PASS",
+      "at": "2026-11-30T05:47:26.205Z",
+      "details": "\"Copper Cable 90m\" is displayed at ₹9999, strictly below ₹10000; 3 product(s) at or above the limit were never selected",
+      "rejected": [],
+      "checks": [
+        {
+          "name": "Displayed price below ₹10,000",
+          "status": "PASS",
+          "detail": "₹9999"
+        },
+        {
+          "name": "In stock",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "label": "Product details",
+      "status": "PASS",
+      "at": "2026-11-30T05:47:26.230Z",
+      "checks": [
+        {
+          "name": "Product name",
+          "status": "PASS",
+          "detail": "Copper Cable 90m"
+        },
+        {
+          "name": "Product ID",
+          "status": "PASS",
+          "detail": "prd_9999"
+        },
+        {
+          "name": "Displayed price",
+          "status": "PASS",
+          "detail": "₹9999 (₹9,999)"
+        },
+        {
+          "name": "Availability",
+          "status": "PASS",
+          "detail": "In stock, Add to cart enabled"
+        }
+      ],
+      "screenshots": [
+        "product-details.png"
+      ],
+      "product": {
+        "id": "prd_9999",
+        "name": "Copper Cable 90m",
+        "priceInr": 9999,
+        "priceText": "₹9,999",
+        "listingPrice": 9999,
+        "availability": "In stock",
+        "url": "http://127.0.0.1:61341/p/prd_9999/copper-cable-90m",
+        "limitInr": 10000,
+        "category": "House Wires & Cables"
+      }
+    },
+    {
+      "id": "add_to_cart",
+      "label": "Add to Cart",
+      "status": "PASS",
+      "at": "2026-11-30T05:47:27.995Z",
+      "ms": 48,
+      "api": {
+        "method": "POST",
+        "url": "http://127.0.0.1:61341/customer/v1/cart/lines",
+        "status": 200,
+        "ms": 48,
+        "requestBody": "{\"productId\":\"prd_9999\",\"quantity\":1}",
+        "responseBody": "{\"lineId\":\"ln_e80620\",\"productId\":\"prd_9999\",\"name\":\"Copper Cable 90m\",\"price\":9999,\"quantity\":1,\"message\":\"Added to cart\"}"
+      },
+      "checks": [
+        {
+          "name": "Backend response successful",
+          "status": "PASS",
+          "detail": "POST /customer/v1/cart/lines -> HTTP 200 in 48 ms"
+        },
+        {
+          "name": "Correct product identifier in the request/response",
+          "status": "PASS",
+          "detail": "prd_9999"
+        },
+        {
+          "name": "Product visible in this user's cart",
+          "status": "PASS",
+          "detail": "cart shows \"Copper Cable 90m\""
+        },
+        {
+          "name": "Quantity is 1",
+          "status": "PASS",
+          "detail": "cart quantity 1"
+        }
+      ],
+      "screenshots": [
+        "cart-added.png"
+      ]
+    },
+    {
+      "id": "cod_available",
+      "label": "COD availability",
+      "status": "PASS",
+      "at": "2026-11-30T05:47:30.660Z",
+      "details": "COD is offered and enabled. Other options seen (never used): UPI, Credit / Debit card",
+      "paymentOptions": [
+        {
+          "label": "Cash on Delivery",
+          "kind": "cod",
+          "disabled": false,
+          "selected": false
+        },
+        {
+          "label": "UPI",
+          "kind": "online",
+          "disabled": false,
+          "selected": false
+        },
+        {
+          "label": "Credit / Debit card",
+          "kind": "online",
+          "disabled": false,
+          "selected": false
+        }
+      ]
+    },
+    {
+      "id": "place_order",
+      "label": "COD order placement",
+      "status": "UNVERIFIED",
+      "at": "2026-11-30T05:47:32.363Z",
+      "ms": 45,
+      "api": {
+        "method": "POST",
+        "url": "http://127.0.0.1:61341/customer/v1/orders",
+        "status": 200,
+        "ms": 45,
+        "requestBody": "{\"paymentMethod\":\"cod\"}",
+        "responseBody": ""
+      },
+      "checks": [
+        {
+          "name": "Order creation API successful",
+          "status": "PASS",
+          "detail": "POST /customer/v1/orders -> HTTP 200 in 45 ms"
+        },
+        {
+          "name": "Payment method in the request/response is COD",
+          "status": "PASS"
+        },
+        {
+          "name": "A real order ID was returned",
+          "status": "UNVERIFIED",
+          "detail": "the response contains no order identifier"
+        }
+      ],
+      "screenshots": [
+        "cod-checkout.png",
+        "error-place-order.png"
+      ],
+      "orderId": null,
+      "error": "A real order ID was returned: the response contains no order identifier"
+    },
+    {
+      "id": "verify_order",
+      "label": "Order verification (My Orders)",
+      "status": "SKIPPED",
+      "at": "2026-11-30T05:47:32.363Z",
+      "reason": "Not attempted because an earlier step did not pass."
+    },
+    {
+      "id": "cancel_order",
+      "label": "Order cancellation",
+      "status": "SKIPPED",
+      "at": "2026-11-30T05:47:32.363Z",
+      "reason": "Not attempted because an earlier step did not pass."
+    },
+    {
+      "id": "verify_cancel",
+      "label": "Cancellation verification",
+      "status": "SKIPPED",
+      "at": "2026-11-30T05:47:32.363Z",
+      "reason": "Not attempted because an earlier step did not pass."
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "product-details",
+      "file": "product-details.png",
+      "size": 14979,
+      "at": "2026-11-30T05:47:26.230Z",
+      "url": "http://127.0.0.1:61341/p/prd_9999/copper-cable-90m",
+      "runId": "T-20261130054719-fcfe",
+      "userId": "u0001",
+      "productId": "prd_9999",
+      "productName": "Copper Cable 90m",
+      "orderId": null
+    },
+    {
+      "name": "cart-added",
+      "file": "cart-added.png",
+      "size": 13512,
+      "at": "2026-11-30T05:47:27.995Z",
+      "url": "http://127.0.0.1:61341/cart",
+      "runId": "T-20261130054719-fcfe",
+      "userId": "u0001",
+      "productId": "prd_9999",
+      "productName": "Copper Cable 90m",
+      "orderId": null
+    },
+    {
+      "name": "cod-checkout",
+      "file": "cod-checkout.png",
+      "size": 16066,
+      "at": "2026-11-30T05:47:31.246Z",
+      "url": "http://127.0.0.1:61341/checkout",
+      "runId": "T-20261130054719-fcfe",
+      "userId": "u0001",
+      "productId": "prd_9999",
+      "productName": "Copper Cable 90m",
+      "orderId": null
+    },
+    {
+      "name": "error-place-order",
+      "file": "error-place-order.png",
+      "size": 13704,
+      "at": "2026-11-30T05:47:32.362Z",
+      "url": "http://127.0.0.1:61341/orders/confirmation",
+      "runId": "T-20261130054719-fcfe",
+      "userId": "u0001",
+      "productId": "prd_9999",
+      "productName": "Copper Cable 90m",
+      "orderId": null
+    }
+  ],
+  "notes": [
+    "An order may have been created without a visible ID: check the staging orders manually."
+  ],
+  "verdict": "UNVERIFIED",
+  "cleanup": null,
+  "blockedReason": null,
+  "worker": "local"
+}

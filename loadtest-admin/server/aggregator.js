@@ -13,7 +13,8 @@ const MAX_SERIES = 3000;
 export class Aggregator {
   constructor(mode = 'login') {
     this.mode = mode; // 'login' or 'shopping'
-    this.journeysOk = 0; this.journeysFailed = 0; this.ordersPlaced = 0; this.usersReported = new Set(); this.steps = {};
+    this.journeysOk = 0; this.journeysFailed = 0; this.journeysUnverified = 0; this.journeysBlocked = 0; this.evidence = {}; this.cod = {}; this.orderMs = []; this.cancelMs = []; this.codAddMs = []; this.codJourneyMs = [];
+    this.codCounts = { ordersOk: 0, ordersFailed: 0, cancelOk: 0, cancelFailed: 0, eligibilityFailures: 0 }; this.ordersPlaced = 0; this.usersReported = new Set(); this.steps = {};
     this.started = new Set(); this.closed = new Set(); this.loggedIn = new Set(); this.failedLogin = new Set();
     this.pageLoad = []; this.loginResp = []; this.loginTotal = [];
     this.cat = { auth_failure: 0, navigation_failure: 0, timeout: 0, browser_crash: 0, unresponsive: 0, other: 0, worker_lost: 0, functional_failure: 0, bot_protection: 0, cart_total_mismatch: 0 };
@@ -30,13 +31,32 @@ export class Aggregator {
       case 'skipped': this.skipped.add(id); break;
       case 'step': {
         const st = (this.steps[e.step] ||= { ms: [], ok: 0, fail: 0 });
-        if (e.ok) { st.ok++; st.ms.push(e.ms); if (e.nav) { this.pageLoad.push(e.ms); const k = (this.navSeen[id] = (this.navSeen[id] || 0) + 1); if (k > 1) this.pageLoadWarm.push(e.ms); } } else st.fail++; // warm = excludes each user's first (cold-start) page load
+        if (e.ok) { st.ok++; st.ms.push(e.ms); if (e.nav) { this.pageLoad.push(e.ms); const k = (this.navSeen[id] = (this.navSeen[id] || 0) + 1); if (k > 1) this.pageLoadWarm.push(e.ms); } } else if (e.unverified) { st.unv = (st.unv || 0) + 1; if (e.ms != null) st.ms.push(e.ms); } else st.fail++; // unverified = neither success nor failure; warm = excludes each user's first (cold-start) page load
         break;
       }
       case 'journey_ok':
         this.journeysOk++; this.usersReported.add(id); this.loginTotal.push(e.journeyMs); if (e.ordered) this.ordersPlaced++;
         break;
       case 'journey_failed': this.ingest({ ...e, type: 'failed' }); break;
+      case 'journey_unverified': { // the action may have worked, but it could not be PROVEN: never counted as success or as failure
+        this.journeysUnverified++; this.usersReported.add(id);
+        const key = `unverified|${e.step}|${e.message}`; this.errorGroups.set(key, { category: 'unverified', step: e.step, message: e.message, count: (this.errorGroups.get(key)?.count || 0) + 1 });
+        if (this.errors.length < MAX_ERRORS) this.errors.push({ t: e.t, sessionId: id, category: 'unverified', step: e.step, message: e.message });
+        break;
+      }
+      case 'journey_blocked': { // the journey could not (or must not) go on: missing account, no eligible product, COD unavailable. Neither success nor failure.
+        this.journeysBlocked++; this.usersReported.add(id);
+        const key = `blocked|${e.step}|${e.message}`; this.errorGroups.set(key, { category: 'blocked', step: e.step, message: e.message, count: (this.errorGroups.get(key)?.count || 0) + 1 });
+        break;
+      }
+      case 'cod_done': {
+        const c = this.codCounts;
+        if (e.orderOk) c.ordersOk++; if (e.orderFail) c.ordersFailed++; if (e.cancelOk) c.cancelOk++; if (e.cancelFail) c.cancelFailed++; if (e.eligibilityBlocked) c.eligibilityFailures++;
+        if (e.orderMs != null) this.orderMs.push(e.orderMs); if (e.cancelMs != null) this.cancelMs.push(e.cancelMs); if (e.addMs != null) this.codAddMs.push(e.addMs); if (e.journeyMs != null) this.codJourneyMs.push(e.journeyMs);
+        this.cod[id] = { verdict: e.verdict, mode: e.mode, product: e.product, price: e.price, orderId: e.orderId, orderOk: !!e.orderOk, cancelOk: !!e.cancelOk };
+        break;
+      }
+      case 'evidence_done': this.evidence[id] = { verdict: e.verdict, add: e.add, remove: e.remove, product: e.product }; break;
       case 'page_loaded': if (e.pageLoadMs != null) this.pageLoad.push(e.pageLoadMs); break;
       case 'login_ok':
         this.loggedIn.add(id);
@@ -65,16 +85,26 @@ export class Aggregator {
   snapshot() {
     const shop = this.mode === 'shopping';
     const successful = shop ? this.journeysOk : this.loggedIn.size, failed = shop ? this.journeysFailed : this.failedLogin.size;
-    const attempts = successful + failed;
+    const attempts = successful + failed + (shop ? this.journeysUnverified : 0);
     return {
       counts: {
         started: this.started.size, active: this.active, successful, failed, attempts, usersReported: shop ? this.usersReported.size : attempts,
         crashes: this.cat.browser_crash + this.browserDisconnects, timeouts: this.cat.timeout, navFailures: this.cat.navigation_failure,
-        functional: this.cat.functional_failure + this.cat.cart_total_mismatch, botProtection: this.cat.bot_protection, authFailures: this.cat.auth_failure, unresponsive: this.cat.unresponsive, other: this.cat.other, workerLost: this.cat.worker_lost, postLoginFailures: this.postLogin,
+        functional: this.cat.functional_failure + this.cat.cart_total_mismatch, botProtection: this.cat.bot_protection, authFailures: this.cat.auth_failure, unresponsive: this.cat.unresponsive, other: this.cat.other, workerLost: this.cat.worker_lost, postLoginFailures: this.postLogin, unverified: this.journeysUnverified, blocked: this.journeysBlocked,
       },
-      successPct: attempts ? Math.round((successful / attempts) * 1000) / 10 : null,
+      // success rate covers journeys that could be DECIDED; unverified ones are reported separately and never count as success or failure
+      successPct: (shop ? successful + failed : attempts) ? Math.round((successful / (shop ? successful + failed : attempts)) * 1000) / 10 : null,
       pageLoad: stats(this.pageLoad), loginResponse: stats(this.loginResp), login: stats(this.loginTotal),
-      steps: Object.fromEntries(Object.entries(this.steps).map(([k, v]) => [k, { ...stats(v.ms), ok: v.ok, fail: v.fail, successPct: v.ok + v.fail ? Math.round((v.ok / (v.ok + v.fail)) * 1000) / 10 : null }])),
+      steps: Object.fromEntries(Object.entries(this.steps).map(([k, v]) => [k, { ...stats(v.ms), ok: v.ok, fail: v.fail, unverified: v.unv || 0, successPct: v.ok + v.fail ? Math.round((v.ok / (v.ok + v.fail)) * 1000) / 10 : null }])),
+      cod: shop && Object.keys(this.cod).length ? (() => {
+        const verdicts = { PASS: 0, FAIL: 0, UNVERIFIED: 0, BLOCKED: 0 }; for (const x of Object.values(this.cod)) verdicts[x.verdict] = (verdicts[x.verdict] || 0) + 1;
+        return { users: this.cod, verdicts, counts: { ...this.codCounts }, orderCreate: stats(this.orderMs), cancel: stats(this.cancelMs), addToCart: stats(this.codAddMs), journey: stats(this.codJourneyMs) };
+      })() : null,
+      evidence: shop && Object.keys(this.evidence).length ? (() => {
+        const c = { users: Object.keys(this.evidence).length, PASS: 0, FAILED: 0, UNVERIFIED: 0, add: { PASS: 0, FAILED: 0, UNVERIFIED: 0, SKIPPED: 0 }, remove: { PASS: 0, FAILED: 0, UNVERIFIED: 0, SKIPPED: 0 } };
+        for (const x of Object.values(this.evidence)) { c[x.verdict] = (c[x.verdict] || 0) + 1; if (c.add[x.add] !== undefined) c.add[x.add]++; if (c.remove[x.remove] !== undefined) c.remove[x.remove]++; }
+        return { users: this.evidence, counts: c };
+      })() : null,
       funnel: shop ? { productSelections: this.steps.product?.ok || 0, addToCart: this.steps.add_to_cart?.ok || 0, checkouts: this.steps.checkout?.ok || 0, orders: this.steps.order?.ok || 0 } : null,
       errorSummary: [...this.errorGroups.values()].sort((a, b) => b.count - a.count).slice(0, 25),
       errors: this.errors.slice(-50),

@@ -11,6 +11,22 @@ const MODES = [
 ];
 const RANGE = { smoke: [3, 3], low: [10, 100], threshold: [10, 1000] };
 const SHOP_KEYS = ['categorySelector', 'productLinkSelector', 'productDetailSelector', 'priceSelector', 'quantitySelector', 'addToCartSelector', 'cartPath', 'cartLinkSelector', 'cartItemSelector', 'cartTotalSelector', 'checkoutSelector', 'orderSummarySelector'];
+const parseAccounts = (text) => {
+  const rows = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (rows.length && /^(email|e-mail|username|user|login|account)\s*,/i.test(rows[0])) rows.shift();   // header row (email,password / username,password ...)
+  return rows.map((l) => { const i = l.indexOf(','); return { username: l.slice(0, i).trim(), password: l.slice(i + 1).trim() }; }).filter((a) => a.username && a.password);
+};
+/** CSV files (email,password) and/or saved-session .json files (made with scripts/save-session.mjs). One account per session file. */
+const loadAccountFiles = async (files) => {
+  const out = [];
+  for (const fl of files) {
+    const text = await fl.text();
+    if (/\.json$/i.test(fl.name)) {
+      try { const j = JSON.parse(text), st = j.storageState || j; if (st && Array.isArray(st.cookies)) out.push({ username: j.username || `session-${out.length + 1}`, storageState: st }); } catch { /* not a valid session file */ }
+    } else out.push(...parseAccounts(text));
+  }
+  return out;
+};
 const ICON = { inspected: '✅', running: '⏳', blocked: '⛔', 'not-inspected': '➖', failed: '❌' };
 const JICON = { true: '✅', false: '⛔', unknown: '❔' };
 
@@ -22,6 +38,7 @@ export const modeError = (mode, users) => {
   if (mode === 'threshold') return users >= lo && users <= hi ? null : 'Threshold testing needs a maximum of 10 to 1,000 users.';
   return 'Choose a test mode.';
 };
+export const codUsersError = (n) => (Number.isInteger(n) && n >= 1 && n <= 5 ? null : 'COD order testing uses 1 to 5 users. Start with 1.');
 export const urlError = (u) => {
   try { const x = new URL(u); if (!/^https?:$/.test(x.protocol)) return 'Use an http:// or https:// address.'; if (!x.hostname.includes('.') && x.hostname !== 'localhost') return 'That does not look like a website address.'; return null; }
   catch { return 'Enter the full address, for example https://staging.example.com'; }
@@ -30,7 +47,10 @@ const hostOk = (u, list) => { try { const h = new URL(u).hostname.toLowerCase();
 
 export default function Quick({ onOpenAdvanced }) {
   const [defaults, setDefaults] = useState(null);
-  const [f, setF] = useState({ url: '', mode: 'smoke', users: 3, minutes: 3, stepSec: 30, cart: false });
+  const [f, setF] = useState({ url: '', mode: 'smoke', users: 3, minutes: 3, stepSec: 30, cart: false, evidence: false, cod: false, navLabel: 'Electrical' });
+  const [codApproved, setCodApproved] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [accounts, setAccounts] = useState([]);
   const [adv, setAdv] = useState({ browser: 'headless', timeout: 30, recording: 'sample', recordSample: 2, failurePct: 5, p95Ms: 5000 });
   const [authorized, setAuthorized] = useState(false);
   const [phase, setPhase] = useState('form');          // form | analyzing | review | running | done
@@ -55,7 +75,7 @@ export default function Quick({ onOpenAdvanced }) {
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'number' ? (e.target.value === '' ? NaN : Number(e.target.value)) : e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const pickMode = (id) => setF({ ...f, mode: id, users: id === 'smoke' ? 3 : id === 'low' ? 10 : 50 });
-  const uErr = urlError(f.url), mErr = modeError(f.mode, f.users);
+  const uErr = urlError(f.url), mErr = f.cod ? codUsersError(f.users) : modeError(f.mode, f.users);
   const unapproved = !uErr && defaults && !hostOk(f.url, defaults.allowedHosts);
   const canStart = !uErr && !mErr && authorized && !unapproved && phase === 'form';
 
@@ -63,7 +83,7 @@ export default function Quick({ onOpenAdvanced }) {
   const analyze = async () => {
     setErr(null); setPhase('analyzing'); setDisc({ status: 'running', progress: [] });
     try {
-      const r = await call('POST', '/api/discovery', { targetUrl: f.url, authorized: true, inspectCart: f.cart, maxCategories: 8, maxProducts: 4, pageDelayMs: 600 });
+      const r = await call('POST', '/api/discovery', { targetUrl: f.url, authorized: true, inspectCart: f.cart || f.evidence, cartMutations: f.evidence, maxCategories: 8, maxProducts: 4, pageDelayMs: 600 });
       clearInterval(timer.current);
       timer.current = setInterval(async () => {
         try { const s = await call('GET', `/api/discovery/${r.id}`); setDisc(s); if (s.status !== 'running') { clearInterval(timer.current); setPhase(s.report ? 'review' : 'form'); if (!s.report) setErr([s.error || 'The website could not be analyzed.']); } } catch { /* keep polling */ }
@@ -81,9 +101,17 @@ export default function Quick({ onOpenAdvanced }) {
       const ap = await call('POST', `/api/discovery/${disc.id}/approve`, { selectors: sel });
       const users = f.users, steps = Math.ceil(users / 10);
       const timing = f.mode === 'smoke' ? { rampUpMinutes: 0.5, durationMinutes: 1 } : f.mode === 'low' ? { rampUpMinutes: 1, durationMinutes: f.minutes } : { rampUpMinutes: (steps * f.stepSec) / 60, durationMinutes: 1 };
+      const login = accounts.length ? { loginMode: rep.auth.method === 'email-otp' ? 'otp' : 'password', authenticatedPath: '/cart', signedOutSelector: 'main a[href*="sign-in" i], main a[href*="login" i]',
+        ...(rep.selectors.loginPath ? { loginPath: rep.selectors.loginPath.selector } : {}), ...(rep.selectors.usernameSelector ? { usernameSelector: rep.selectors.usernameSelector.selector } : {}), ...(rep.selectors.submitSelector ? { submitSelector: rep.selectors.submitSelector.selector } : {}) } : {};
+      const codJob = f.cod ? { journey: 'cod', scenario: 'custom', accounts, rampUpMinutes: 0.1 * users, durationMinutes: 0.5, cod: { navLabel: f.navLabel, stagingApproved: accounts.length > 0 && codApproved }, ...login } : null;
+      const evJob = f.evidence ? {
+        journey: 'evidence', accounts, evidence: { navLabel: f.navLabel, cartPath: (rep.selectors.cartPath && rep.selectors.cartPath.selector) || '/cart', requireLogin: accounts.length > 0 },
+        ...(accounts.length ? { loginMode: rep.auth.method === 'email-otp' ? 'otp' : 'password', authenticatedPath: '/cart', signedOutSelector: 'main a[href*="sign-in" i], main a[href*="login" i]',
+          ...(rep.selectors.loginPath ? { loginPath: rep.selectors.loginPath.selector } : {}), ...(rep.selectors.usernameSelector ? { usernameSelector: rep.selectors.usernameSelector.selector } : {}), ...(rep.selectors.submitSelector ? { submitSelector: rep.selectors.submitSelector.selector } : {}) } : {}) } : null;
       const payload = { journey: 'shopping', scenario: f.mode, targetUrl: f.url, users, mode: adv.browser, ...timing, timeoutSeconds: adv.timeout, authorized: true, discoveryId: disc.id,
-        recording: adv.recording, recordSample: adv.recordSample, liveView: true, shop: { ...ap.config.shop, depth: disc.analysis.recommended, productsPerJourney: 1 },
+        recording: adv.recording, recordSample: adv.recordSample, liveView: true, shop: { ...ap.config.shop, depth: disc.analysis.recommended || 'browse', productsPerJourney: 1 }, ...(evJob || {}), ...(codJob || {}),
         ...(f.mode === 'threshold' ? { thresholdLimits: { failurePct: adv.failurePct, p95Ms: adv.p95Ms, stepSize: 10 } } : {}), ...(users > 100 ? { confirmText: `START ${users}` } : {}) };
+      if (evJob || codJob) delete payload.shop;
       let pre; try { pre = await call('POST', '/api/loadtests/preflight', payload); } catch (x) { pre = { ok: false, issues: x.issues || [x.message] }; }
       setConfirm({ payload, preflight: pre });
     } catch (x) { setErr(x.issues || [x.message]); }
@@ -99,6 +127,20 @@ export default function Quick({ onOpenAdvanced }) {
   const again = () => { es.current?.close(); setRun(null); setDisc(null); setErr(null); setPhase('form'); };
 
   const an = disc?.analysis;
+  const codJ = f.cod && an && disc.report ? (() => {
+    const browse = an.journeys.find((j) => j.id === 'browse');
+    if (!browse || !browse.available) return { available: false, reason: browse ? browse.reason : 'No products were found.' };
+    if (!accounts.length) return { available: true, readiness: true, reason: 'No approved test account was uploaded, so only a READ-ONLY readiness check runs: product discovery, price eligibility (below ₹10,000) and the product-details screenshot. No sign-in, cart, checkout or order action happens.' };
+    if (accounts.length < f.users) return { available: false, reason: `Not enough approved test accounts: ${f.users} user(s) need ${f.users} different accounts but ${accounts.length} were uploaded. Upload more or reduce the users.` };
+    if (!codApproved) return { available: false, reason: 'Tick the approval box in the form: this must be an approved STAGING environment with approved test accounts and test products.' };
+    return { available: true, reason: 'Full COD test: each user signs in with their own approved account, orders ONE in-stock product priced below ₹10,000 with Cash on Delivery only, verifies it in My Orders, cancels that same order and verifies the status is Cancelled.' };
+  })() : null;
+  const evJ = f.evidence && an && disc.report ? (() => {
+    const browse = an.journeys.find((j) => j.id === 'browse'), guest = disc.report.auth.guestCartAvailable;
+    if (!browse || !browse.available) return { available: false, reason: browse ? browse.reason : 'No products were found.' };
+    if (guest === false && accounts.length < f.users) return { available: false, reason: `Your site needs customers to sign in before the cart works. Upload ${f.users} staging test accounts (one per user) in the form, then analyze again. Nothing bypasses your sign-in or Cloudflare.` };
+    return { available: true, reason: guest === false ? 'Each user signs in with their own staging test account and gets an isolated cart.' : 'Each user gets an isolated cart.' };
+  })() : null;
   return (
     <div>
       {phase === 'form' && (
@@ -110,6 +152,12 @@ export default function Quick({ onOpenAdvanced }) {
           {unapproved && <p className="err small">This website is not on the approved list for testing. Ask your administrator to approve it first.</p>}
           {defaults?.allowedHosts?.[0] && !f.url && <p className="muted small">Approved: <button className="linkbtn" onClick={() => setF({ ...f, url: `https://${defaults.allowedHosts[0]}` })}>https://{defaults.allowedHosts[0]}</button></p>}
 
+          {f.cod ? (
+            <div className="grid">
+              <label>Number of users (1 to 5; start with 1)<input type="number" min="1" max="5" value={Number.isNaN(f.users) ? '' : f.users} onChange={set('users')} aria-invalid={!!mErr} /></label>
+              <label>Menu to open first<input value={f.navLabel} onChange={set('navLabel')} placeholder="Electrical" /></label>
+            </div>
+          ) : (<>
           <h3 className="group">What kind of test?</h3>
           <div className="choice">{MODES.map((m) => <button key={m.id} className={`opt ${f.mode === m.id ? 'on' : ''}`} disabled={m.disabled} onClick={() => pickMode(m.id)}><span className="oi">{m.icon}</span><b>{m.title}</b><small>{m.desc}</small></button>)}</div>
 
@@ -122,8 +170,33 @@ export default function Quick({ onOpenAdvanced }) {
           </div>
           {mErr && <p className="err small">{mErr}</p>}
           {f.mode === 'threshold' && <p className="muted small">Users join 10 at a time. The test stops by itself when {adv.failurePct}% of users fail, pages become slower than {adv.p95Ms / 1000} seconds, or a browser crashes, and then reports how many users your site handled.</p>}
+          </>)}
+          {f.cod && mErr && <p className="err small">{mErr}</p>}
 
           <label className="check"><input type="checkbox" checked={f.cart} onChange={set('cart')} /> Also test <b>add to cart</b> (adds one test product to a test cart; only works if your site allows guests)</label>
+          <label className="check"><input type="checkbox" checked={f.evidence} onChange={(e) => setF({ ...f, evidence: e.target.checked, cod: e.target.checked ? false : f.cod })} /> Capture <b>screenshot evidence</b> of <b>add to cart</b> and <b>remove from cart</b> for every user (each user adds one product to their own test cart, then removes it)</label>
+          <label className="check"><input type="checkbox" checked={f.cod} onChange={(e) => setF({ ...f, cod: e.target.checked, evidence: e.target.checked ? false : f.evidence, users: e.target.checked ? 1 : 3, mode: e.target.checked ? f.mode : 'smoke' })} /> <b>COD Order &amp; Cancellation Testing</b>: place a Cash on Delivery <b>test order</b> and cancel it, with screenshot evidence (approved staging only)</label>
+          {f.cod && (
+            <div className="card inner">
+              <ul className="plain small">
+                <li>✔ Only products <b>priced below ₹10,000</b> are ever selected (₹10,000 itself is excluded). Cash on Delivery is the <b>only</b> payment method ever used.</li>
+                <li>✔ Each user signs in with <b>their own approved test account</b>, has its own browser, cart and order, and cancels <b>only the order it created</b>.</li>
+                <li>✔ Nothing bypasses sign-in, OTP, CAPTCHA or Cloudflare. If something cannot be confirmed it is reported as UNVERIFIED or BLOCKED, never PASS.</li>
+                <li>✔ Start with <b>1 user</b>. More users unlock only after a single-user run passes on this website.</li>
+              </ul>
+              <label>Approved test accounts: a CSV with <code>email,password-or-test-code</code>, <b>or</b> one saved sign-in session file (<code>.json</code>) per user. Sign-in on the real site uses an emailed code that automation never handles: sign in yourself once with <code>node scripts/save-session.mjs &lt;site&gt; session-1.json</code> and upload that file. Without accounts only a read-only readiness check runs.
+                <input type="file" multiple accept=".csv,.json,text/csv,text/plain,application/json" onChange={async (e) => { const fl = [...e.target.files]; if (fl.length) setAccounts(await loadAccountFiles(fl)); }} /></label>
+              <span className={accounts.length >= f.users && accounts.length > 0 ? 'ok small' : 'muted small'}>{accounts.length} account(s) loaded for {f.users} user(s).</span>
+              <label className="check err"><input type="checkbox" checked={codApproved} onChange={(e) => setCodApproved(e.target.checked)} /> This is an <b>approved staging environment</b>. These are <b>approved test accounts</b> and <b>test products</b>; orders may be created and will be cancelled. (The server also requires the website in ORDER_ALLOWED_HOSTS.)</label>
+            </div>)}
+          {f.evidence && (
+            <div className="card inner">
+              <label>Menu to open first<input value={f.navLabel} onChange={set('navLabel')} placeholder="Electrical" /></label>
+              <p className="muted small">Each user: homepage, that menu, its first child category, the first in-stock product, Add to cart, check the cart, Remove, check the cart again, with screenshots at each key step. Pass or fail is decided from the backend response and the real cart, never from a picture. No orders are placed.</p>
+              <label>Test accounts (needed only if your site asks customers to sign in): CSV with <code>email,password-or-test-code</code>, one different account per user
+                <input type="file" accept=".csv,text/csv,text/plain" onChange={async (e) => { const fl = e.target.files[0]; if (fl) setAccounts(parseAccounts(await fl.text())); }} /></label>
+              <span className={accounts.length >= f.users ? 'ok small' : 'muted small'}>{accounts.length} account(s) loaded for {f.users} user(s). Use staging accounts only.</span>
+            </div>)}
           <label className="check"><input type="checkbox" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} /> I own this website or have <b>explicit permission</b> to test it.</label>
           {err && <ul className="err plain" role="alert">{err.map((e, i) => <li key={i}>⚠ {e}</li>)}</ul>}
           <div className="row"><button className="btn primary big" disabled={!canStart} onClick={analyze}>▶ Start Load Testing</button>
@@ -153,12 +226,14 @@ export default function Quick({ onOpenAdvanced }) {
           <h2>Here is what was found</h2>
           <div className="tiles"><div className="tile"><strong>{disc.report.categories.filter((c) => !c.error).length}</strong><span>categories</span></div><div className="tile"><strong>{disc.report.products.length}</strong><span>products</span></div>
             <div className="tile"><strong>{disc.report.pagesVisited}</strong><span>pages checked</span></div></div>
+          {codJ && <div className="card inner"><b>{codJ.available ? (codJ.readiness ? '🔎' : '✅') : '⛔'} COD Order &amp; Cancellation Testing{codJ.readiness ? ' (readiness check only)' : ''}</b>{codJ.available && <span className="badge PASS" style={{ marginLeft: 8 }}>will run</span>}<div className="muted small">{codJ.reason}</div></div>}
+          {evJ && <div className="card inner"><b>{evJ.available ? '✅' : '⛔'} Add to cart and remove, with screenshot evidence</b>{evJ.available && <span className="badge PASS" style={{ marginLeft: 8 }}>will be tested</span>}<div className="muted small">{evJ.reason}</div></div>}
           <h3>Journeys your site supports</h3>
-          <ul className="steps-list">{an.journeys.map((j) => <li key={j.id}><span className="ico">{JICON[String(j.available)]}</span><div><b>{j.label}</b>{j.id === an.recommended && <span className="badge PASS" style={{ marginLeft: 8 }}>will be tested</span>}<div className="muted small">{j.reason}</div></div></li>)}</ul>
+          <ul className="steps-list">{an.journeys.filter((j) => (!evJ && !codJ) || j.id === 'browse').map((j) => <li key={j.id}><span className="ico">{JICON[String(j.available)]}</span><div><b>{j.label}</b>{!evJ && !codJ && j.id === an.recommended && <span className="badge PASS" style={{ marginLeft: 8 }}>will be tested</span>}<div className="muted small">{j.reason}</div></div></li>)}</ul>
           {disc.report.auth.turnstile && <p className="warnline">⚠ Your sign-in page uses a Cloudflare bot check. It is never bypassed. Ask your team to allow the test machine if you need sign-in tests.</p>}
-          <p>{an.summary}</p>
+          {!evJ && !codJ && <p>{an.summary}</p>}
           {err && <ul className="err plain" role="alert">{err.map((e, i) => <li key={i}>⚠ {e}</li>)}</ul>}
-          <div className="row"><button className="btn primary big" disabled={!an.recommended || busy} onClick={approveAndRun}>{busy ? 'Checking...' : '✔ Approve and run the test'}</button><button className="btn" onClick={() => setPhase('form')}>← Change settings</button><button className="btn" onClick={analyze}>Analyze again</button></div>
+          <div className="row"><button className="btn primary big" disabled={(codJ ? !codJ.available : evJ ? !evJ.available : !an.recommended) || busy} onClick={approveAndRun}>{busy ? 'Checking...' : '✔ Approve and run the test'}</button><button className="btn" onClick={() => setPhase('form')}>← Change settings</button><button className="btn" onClick={analyze}>Analyze again</button></div>
           <details className="adv"><summary>Technical details (how the pages were found)</summary>
             <div className="scroll"><table><thead><tr><th>What</th><th>How it is found</th><th>Reliability</th></tr></thead><tbody>{Object.entries(disc.report.selectors).filter(([k]) => SHOP_KEYS.includes(k)).map(([k, v]) => <tr key={k}><td>{k.replace('Selector', '')}</td><td><code>{v.selector}</code></td><td>{v.stability}</td></tr>)}</tbody></table></div>
             <p className="muted small">Approving saves the reliable selectors only. Unreliable ones are left out.</p></details>
@@ -170,12 +245,13 @@ export default function Quick({ onOpenAdvanced }) {
       {confirm && (
         <div className="overlay" role="dialog" aria-modal="true"><div className="card dialog">
           <h2>Ready to start?</h2>
-          <p>This opens <b>{confirm.payload.users}</b> real browser(s) on <b>{confirm.payload.targetUrl}</b> and they will {confirm.payload.shop.depth === 'browse' ? 'browse your pages' : 'browse and use the cart'}. No orders are placed.</p>
+          <p>This opens <b>{confirm.payload.users}</b> real browser(s) on <b>{confirm.payload.targetUrl}</b> and they will {confirm.payload.journey === 'cod' ? (confirm.payload.accounts.length ? 'place REAL TEST ORDERS with Cash on Delivery (one product each, priced below ₹10,000), then cancel those same orders, with screenshots as evidence' : 'only run a READ-ONLY readiness check (product eligibility and details; no sign-in, cart or order)') : confirm.payload.journey === 'evidence' ? 'each add one product to their own test cart, remove it again, and take screenshots as evidence' : confirm.payload.shop.depth === 'browse' ? 'browse your pages' : 'browse and use the cart'}. {confirm.payload.journey === 'cod' && confirm.payload.accounts.length > 0 ? ' Only approved staging test accounts are used.' : ' No orders are placed.'}</p>
+          {confirm.payload.journey === 'cod' && confirm.payload.accounts.length > 0 && <label>Type <code>PLACE TEST ORDERS</code> to confirm<input value={typed} onChange={(e) => setTyped(e.target.value)} /></label>}
           <h4>Safety checks</h4>
           {confirm.preflight.workers?.map((w, i) => <p key={i} className="small">{w.id ? `✔ ${w.id}: can safely run up to ${w.maxSessions} browsers` : `✔ Website reachable (HTTP ${w.httpStatus})`}</p>)}
           {confirm.preflight.issues?.map((s, i) => <p key={i} className="err">⚠ {s}</p>)}
           {confirm.preflight.ok && <p className="ok">✔ All checks passed</p>}
-          <div className="row end"><button className="btn" onClick={() => setConfirm(null)}>Cancel</button><button className="btn primary big" disabled={!confirm.preflight.ok || busy} onClick={start}>{busy ? 'Starting...' : 'Start test'}</button></div>
+          <div className="row end"><button className="btn" onClick={() => setConfirm(null)}>Cancel</button><button className="btn primary big" disabled={!confirm.preflight.ok || busy || (confirm.payload.journey === 'cod' && confirm.payload.accounts.length > 0 && typed !== 'PLACE TEST ORDERS')} onClick={start}>{busy ? 'Starting...' : 'Start test'}</button></div>
         </div></div>)}
     </div>
   );

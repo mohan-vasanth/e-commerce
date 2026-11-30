@@ -3,6 +3,7 @@ import { call } from './api.js';
 import { Tile, Chart, fmtMs, fmtT, Badge } from './ui.jsx';
 
 const VERDICT = {
+  BLOCKED: ['⛔ Blocked', 'The journey could not run safely (for example no approved test account, no product below ₹10,000, or COD unavailable). Nothing was reported as passed.'],
   PASS: ['✔ Passed', 'Your website handled this test within the targets.'],
   FAIL: ['✖ Needs attention', 'Some targets were missed. See what went wrong below.'],
   INCONCLUSIVE: ['? Not conclusive', 'There was not enough valid data to call this a pass or a fail. See why below.'],
@@ -18,6 +19,86 @@ function Recordings({ runId }) {
         <p className="muted small">Real video of the recorded users' browsers.</p>
         <div className="row">{recs.filter((r) => !r.skipped).map((r) => <button key={r.file} className={`chip ${open === r.file ? 'on' : ''}`} onClick={() => setOpen(r.file)}>User {r.sid}{r.journey ? ` · journey ${r.journey}` : ''}{r.failed ? ' · had an error' : ''}</button>)}</div>
         {open && <div className="row"><video key={open} className="vid rec" controls autoPlay muted src={`/api/loadtests/${runId}/recordings/${open}`} /><a className="btn" href={`/api/loadtests/${runId}/recordings/${open}?download=1`}>Download video</a></div>}</>)}
+    </div>
+  );
+}
+
+
+const SHOTS = [['product-details', 'Product details'], ['cart-after-add', 'Added to cart'], ['cart-after-remove', 'After Remove'], ['final-cart', 'Final cart']];
+const CKIND = { PASS: 'PASS', FAIL: 'FAIL', BLOCKED: 'BLOCKED', UNVERIFIED: 'INCONCLUSIVE', SKIPPED: 'pending', PENDING: 'pending', INFO: 'pending' };
+const COD_SHOTS = [['product-details', 'Product details'], ['cart-added', 'Added to cart'], ['cod-checkout', 'COD selected'], ['order-placed', 'COD order placed'], ['my-orders', 'My Orders'], ['order-cancelled', 'Order cancelled']];
+const KIND = { PASS: 'PASS', FAILED: 'FAIL', UNVERIFIED: 'INCONCLUSIVE', SKIPPED: 'stopped', INFO: 'stopped' };
+
+function Evidence({ runId }) {
+  const [users0, setUsers] = useState(null); let users = users0; const [lb, setLb] = useState(null);
+  useEffect(() => { call('GET', `/api/loadtests/${runId}/evidence`).then((r) => setUsers(r.users)).catch(() => setUsers(null)); }, [runId]);
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') setLb(null); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+  if (users) users = users.filter((m) => m.journey !== 'cod');
+  if (!users || !users.length) return null;
+  const src = (sid, f) => `/api/loadtests/${runId}/evidence/${sid}/${f}`;
+  const step = (m, id) => m.steps.find((x) => x.id === id);
+  return (
+    <div className="card" id="evidence">
+      <div className="row between"><h3>Shopping Journey Evidence</h3><a className="btn primary" href={`/api/loadtests/${runId}/evidence.zip`}>⬇ Download all evidence (ZIP with reports)</a></div>
+      <p className="muted small">One independent record per virtual user. A screenshot never decides pass or fail: every step is checked against the backend response and the real cart state. Click a picture to enlarge it.</p>
+      {users.map((m) => { const add = step(m, 'add_to_cart'), rem = step(m, 'remove'); return (
+        <div key={m.sessionId} className="evcard">
+          <div className="row between"><h4>User {m.sessionId} · {m.product ? m.product.name : <span className="muted">no product reached</span>}</h4><Badge kind={KIND[m.verdict] || 'stopped'}>{m.verdict}</Badge></div>
+          <div className="evshots">{SHOTS.map(([name, label]) => { const sh = m.screenshots.find((x) => x.name === name && !x.skipped); return (
+            <figure key={name}>{sh ? <img loading="lazy" src={src(m.sessionId, sh.file)} alt={`${label} for user ${m.sessionId}`} onClick={() => setLb({ url: src(m.sessionId, sh.file), caption: `User ${m.sessionId} · ${label}`, at: sh.at })} />
+              : <div className="evmissing">{name === 'final-cart' ? 'Not captured' : 'Not captured (the journey ended before this step)'}</div>}<figcaption>{label}{sh && sh.suspectBlank ? <span className="warnline"> · looks blank, page may not have finished rendering</span> : null}</figcaption></figure>); })}
+            {m.screenshots.filter((x) => x.name.startsWith('error-') || x.name.endsWith('-failed') || x.name.includes('failed')).map((sh) => <figure key={sh.file}><img loading="lazy" src={src(m.sessionId, sh.file)} alt="error state" onClick={() => setLb({ url: src(m.sessionId, sh.file), caption: `User ${m.sessionId} · error state`, at: sh.at })} /><figcaption className="err">Error / failure state</figcaption></figure>)}</div>
+          <div className="scroll"><table><thead><tr><th>Step</th><th>Result</th><th>API endpoint</th><th>HTTP</th><th>API time</th><th>Timestamp</th></tr></thead><tbody>
+            {[['Add to cart', add], ['Remove from cart', rem]].map(([label, st]) => st && <tr key={label}><td>{label}</td><td><Badge kind={KIND[st.status]}>{st.status}</Badge></td><td><code>{st.api ? `${st.api.method} ${st.api.url.replace(/^https?:\/\/[^/]+/, '')}` : '-'}</code></td>
+              <td className={st.api && st.api.status >= 400 ? 'err' : ''}>{st.api ? st.api.status : '-'}</td><td>{st.api ? `${st.api.ms} ms` : '-'}</td><td>{new Date(st.at).toLocaleTimeString()}</td></tr>)}</tbody></table></div>
+          {[['Add to cart checks', add], ['Remove checks', rem]].map(([label, st]) => st && (st.checks || st.error) && (
+            <details key={label}><summary>{label}</summary><ul className="plain">{(st.checks || []).map((c, i) => <li key={i}><Badge kind={KIND[c.status]}>{c.status}</Badge> {c.name}{c.detail ? <span className="muted"> · {c.detail}</span> : null}</li>)}{st.error && <li className="err">{st.error}</li>}</ul></details>))}
+          {m.cleanup && m.cleanup.status !== 'PASS' && <p className={m.cleanup.status === 'FAILED' ? 'err' : 'warnline'}>{m.cleanup.status === 'FAILED' ? '⚠ Cleanup FAILED: ' : 'Cleanup ' + m.cleanup.status.toLowerCase() + ': '}{m.cleanup.note}</p>}
+          {m.notes && m.notes.length > 0 && <p className="muted small">{m.notes.join(' · ')}</p>}
+          <p className="muted small">Finished {m.endedAt ? new Date(m.endedAt).toLocaleString() : '-'}</p>
+        </div>); })}
+      {lb && <div className="overlay lightbox" role="dialog" aria-modal="true" onClick={() => setLb(null)}><div className="lbbody"><div className="row between"><b>{lb.caption}</b><span className="muted small">{lb.at ? new Date(lb.at).toLocaleString() : ''}</span><button className="btn" onClick={() => setLb(null)}>Close ✕</button></div><img src={lb.url} alt={lb.caption} /></div></div>}
+    </div>
+  );
+}
+
+function CodEvidence({ runId, summary }) {
+  const [users0, setUsers] = useState(null); const [lb, setLb] = useState(null);
+  useEffect(() => { call('GET', `/api/loadtests/${runId}/evidence`).then((r) => setUsers(r.users.filter((m) => m.journey === 'cod'))).catch(() => setUsers(null)); }, [runId]);
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') setLb(null); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+  const users = users0;
+  if (!users || !users.length) return null;
+  const src = (sid, f) => `/api/loadtests/${runId}/evidence/${sid}/${f}`;
+  return (
+    <div className="card" id="cod-evidence">
+      <div className="row between"><h3>COD Order &amp; Cancellation Evidence</h3><a className="btn primary" href={`/api/loadtests/${runId}/evidence.zip`}>⬇ Download all evidence (test-results/ ZIP with reports)</a></div>
+      <p className="muted small">Orders use Cash on Delivery only, only for products displayed below ₹10,000, with approved staging accounts. Each user cancels only the order it created. A screenshot never decides pass or fail: every step is checked against the real backend response and the real page state. Click a picture to enlarge it.</p>
+      {summary && <div className="metrics"><Tile label="COD orders verified" value={summary.counts.ordersOk} tone="good" /><Tile label="COD orders failed" value={summary.counts.ordersFailed} tone={summary.counts.ordersFailed ? 'bad' : ''} />
+        <Tile label="Cancellations verified" value={summary.counts.cancelOk} tone="good" /><Tile label="Cancellations failed" value={summary.counts.cancelFailed} tone={summary.counts.cancelFailed ? 'bad' : ''} />
+        <Tile label="Eligibility failures" value={summary.counts.eligibilityFailures} /><Tile label="Order creation (avg / P95)" value={`${fmtMs(summary.orderCreate.avg)} / ${fmtMs(summary.orderCreate.p95)}`} />
+        <Tile label="Cancellation (avg / P95)" value={`${fmtMs(summary.cancel.avg)} / ${fmtMs(summary.cancel.p95)}`} /><Tile label="Journey time (avg)" value={fmtMs(summary.journey.avg)} /></div>}
+      {users.map((m) => (
+        <div key={m.sessionId} className="evcard">
+          <div className="row between"><h4>User {m.sessionId} · {m.product ? m.product.name : <span className="muted">no product selected</span>}</h4><Badge kind={CKIND[m.verdict] || 'stopped'}>{m.verdict}</Badge></div>
+          <div className="kv"><span>Mode</span><b>{m.mode === 'readiness' ? 'Readiness check only (no approved account)' : 'Full COD test'}</b><span>Account</span><b>{m.account}</b>
+            <span>Product ID</span><b>{m.product ? m.product.id : '-'}</b><span>Displayed price</span><b>{m.product ? `₹${m.product.priceInr} (limit: below ₹${m.product.limitInr})` : '-'}</b>
+            <span>Order ID</span><b>{m.order ? m.order.id : '-'}</b><span>Payment method</span><b>{m.paymentMethod || '-'}</b><span>Final order status</span><b>{m.orderStatus || '-'}</b></div>
+          <div className="evshots">{COD_SHOTS.map(([name, label]) => { const sh = m.screenshots.find((x) => x.name === name && !x.skipped); return (
+            <figure key={name}>{sh ? <img loading="lazy" src={src(m.sessionId, sh.file)} alt={`${label} for user ${m.sessionId}`} onClick={() => setLb({ url: src(m.sessionId, sh.file), caption: `User ${m.sessionId} · ${label}`, sh })} /> : <div className="evmissing">Not captured (the journey did not reach this step)</div>}
+              <figcaption>{label}{sh && sh.suspectBlank ? <span className="warnline"> · looks blank</span> : null}</figcaption></figure>); })}
+            {m.screenshots.filter((x) => x.name.startsWith('error-') || x.name.endsWith('-blocked') || x.name === 'cod-unavailable').map((sh) => <figure key={sh.file}><img loading="lazy" src={src(m.sessionId, sh.file)} alt="error or blocked state" onClick={() => setLb({ url: src(m.sessionId, sh.file), caption: `User ${m.sessionId} · ${sh.name}`, sh })} /><figcaption className="err">{sh.name}</figcaption></figure>)}</div>
+          <div className="scroll"><table><thead><tr><th>Step</th><th>Result</th><th>API endpoint</th><th>HTTP</th><th>API time</th><th>Timestamp</th></tr></thead><tbody>
+            {m.steps.map((st) => <tr key={st.id}><td>{st.label}</td><td><Badge kind={CKIND[st.status]}>{st.status}</Badge></td><td><code>{st.api ? `${st.api.method} ${st.api.url.replace(/^https?:\/\/[^/]+/, '')}` : '-'}</code></td>
+              <td className={st.api && st.api.status >= 400 ? 'err' : ''}>{st.api ? st.api.status : '-'}</td><td>{st.api ? `${st.api.ms} ms` : '-'}</td><td>{new Date(st.at).toLocaleTimeString()}</td></tr>)}</tbody></table></div>
+          {m.steps.filter((st) => (st.checks && st.checks.length) || st.error || st.reason || st.details).map((st) => (
+            <details key={st.id}><summary>{st.label}: verification details</summary><ul className="plain">{(st.checks || []).map((c, i) => <li key={i}><Badge kind={CKIND[c.status === 'FAILED' ? 'FAIL' : c.status]}>{c.status}</Badge> {c.name}{c.detail ? <span className="muted"> · {c.detail}</span> : null}</li>)}
+              {st.details && <li className="muted">{st.details}</li>}{(st.error || st.reason) && <li className="err">{st.error || st.reason}</li>}</ul></details>))}
+          {m.blockedReason && <p className="warnline">⛔ BLOCKED: {m.blockedReason}</p>}
+          {m.cleanup && m.cleanup.status !== 'PASS' && <p className="err">⚠ Cleanup {m.cleanup.status}: {m.cleanup.note}</p>}
+          <p className="muted small">Run {m.runId} · user {m.userId} · finished {m.endedAt ? new Date(m.endedAt).toLocaleString() : '-'}</p>
+        </div>))}
+      {lb && <div className="overlay lightbox" role="dialog" aria-modal="true" onClick={() => setLb(null)}><div className="lbbody"><div className="row between"><b>{lb.caption}</b><span className="muted small">{lb.sh && lb.sh.at ? new Date(lb.sh.at).toLocaleString() : ''}</span><button className="btn" onClick={() => setLb(null)}>Close ✕</button></div>
+        <p className="muted small">Run {lb.sh && lb.sh.runId} · user {lb.sh && lb.sh.userId}{lb.sh && lb.sh.productId ? ` · product ${lb.sh.productId} (${lb.sh.productName})` : ''}{lb.sh && lb.sh.orderId ? ` · order ${lb.sh.orderId}` : ''}</p><img src={lb.url} alt={lb.caption} /></div></div>}
     </div>
   );
 }
@@ -68,6 +149,9 @@ export default function Results({ runId, onClose }) {
       <div className="card"><h3>Results by website section</h3><div className="scroll"><table><thead><tr><th>Section</th><th>Steps OK</th><th>Steps failed</th><th>Avg step time</th><th>HTTP requests</th><th>Request errors</th><th>P95 request</th></tr></thead><tbody>
         {rep.sectionResults.map((r) => <tr key={r.section}><td>{r.section}</td><td>{r.stepsOk}</td><td className={r.stepsFailed ? 'err' : ''}>{r.stepsFailed}</td><td>{fmtMs(r.avgStepMs)}</td><td>{r.requests}</td><td className={r.requestErrors ? 'err' : ''}>{r.requestErrors}{r.requestErrorRate != null ? ` (${r.requestErrorRate}%)` : ''}</td><td>{fmtMs(r.p95RequestMs)}</td></tr>)}
         {!rep.sectionResults.length && <tr><td colSpan="7" className="muted">No section data.</td></tr>}</tbody></table></div></div>
+
+      <Evidence runId={runId} />
+      <CodEvidence runId={runId} summary={rep.codSummary} />
 
       <div className="charts">
         <Chart title="Users over time" data={series} lines={[{ key: 'active', name: 'Active', color: '#2563eb' }]} />

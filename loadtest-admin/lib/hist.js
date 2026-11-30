@@ -20,7 +20,7 @@ export function histMerge(a, b) {
 export function histPercentile(h, p) {
   if (!h || !h.n) return null;
   const target = Math.ceil((p / 100) * h.n); let acc = 0;
-  for (let i = 0; i < h.c.length; i++) { acc += h.c[i]; if (acc >= target) return Math.min(i < BOUNDS.length ? BOUNDS[i] : h.max, h.max); }
+  for (let i = 0; i < h.c.length; i++) { acc += h.c[i]; if (acc >= target) return Math.round(Math.min(i < BOUNDS.length ? BOUNDS[i] : h.max, h.max)); }
   return h.max;
 }
 

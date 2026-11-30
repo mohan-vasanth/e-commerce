@@ -2,8 +2,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const ms = (v) => (v == null ? 'No data' : `${v} ms`);
 
 /** PASS only when the run completed, every session is accounted for, and all thresholds hold. */
-const STEP_LABEL = { homepage: 'Homepage load', category: 'Category/listing load', listing: 'Product listing load', product: 'Product detail load', add_to_cart: 'Add-to-cart response', cart: 'Cart load', checkout: 'Checkout load', order: 'Order placement' };
-const DEPTH_STEPS = { browse: ['homepage', 'product'], cart: ['homepage', 'product', 'add_to_cart', 'cart'], checkout: ['homepage', 'product', 'add_to_cart', 'cart', 'checkout'], order: ['homepage', 'product', 'add_to_cart', 'cart', 'checkout', 'order'] };
+const STEP_LABEL = { remove: 'Remove from cart', listing: 'Child category/product list', homepage: 'Homepage load', category: 'Category/listing load', listing: 'Product listing load', product: 'Product detail load', add_to_cart: 'Add-to-cart response', cart: 'Cart load', checkout: 'Checkout load', order: 'Order placement' };
+const DEPTH_STEPS = { evidence: ['homepage', 'product', 'add_to_cart', 'remove'], browse: ['homepage', 'product'], cart: ['homepage', 'product', 'add_to_cart', 'cart'], checkout: ['homepage', 'product', 'add_to_cart', 'cart', 'checkout'], order: ['homepage', 'product', 'add_to_cart', 'cart', 'checkout', 'order'] };
 
 function evaluateShopping(run, th0) {
   const th = th0.shopping, c = run.snapshot.counts, s = run.snapshot, depth = run.config.shop?.depth || 'browse';
@@ -13,12 +13,12 @@ function evaluateShopping(run, th0) {
   if (c.workerLost > 0) reasons.push('A worker was lost during the run');
   if (c.usersReported < run.users) reasons.push(`Only ${c.usersReported} of ${run.users} customers produced a journey result`);
   const num = (v, ok) => (v == null ? { status: 'no-data' } : { status: ok(v) ? 'pass' : 'fail' });
-  const p95Limit = { homepage: th.pageLoadP95Ms, product: th.pageLoadP95Ms, cart: th.pageLoadP95Ms, add_to_cart: th.addToCartP95Ms, checkout: th.checkoutP95Ms, order: th.orderP95Ms };
+  const p95Limit = { homepage: th.pageLoadP95Ms, product: th.pageLoadP95Ms, cart: th.pageLoadP95Ms, add_to_cart: th.addToCartP95Ms, remove: th.addToCartP95Ms, checkout: th.checkoutP95Ms, order: th.orderP95Ms };
   const checks = [{ name: 'Shopping journey success rate', value: s.successPct == null ? null : `${s.successPct}%`, threshold: `>= ${th.journeySuccessPct}%`, ...num(s.successPct, (v) => v >= th.journeySuccessPct) }];
   for (const st of DEPTH_STEPS[depth]) {
     const m = s.steps[st];
     checks.push({ name: `${STEP_LABEL[st]} P95`, value: ms(m?.p95), threshold: `< ${p95Limit[st]} ms`, ...num(m?.p95, (v) => v < p95Limit[st]) });
-    if (['add_to_cart', 'checkout', 'order'].includes(st)) checks.push({ name: `${STEP_LABEL[st]} success rate`, value: m?.successPct == null ? null : `${m.successPct}%`, threshold: `>= ${th.stepSuccessPct}%`, ...num(m?.successPct, (v) => v >= th.stepSuccessPct) });
+    if (['add_to_cart', 'remove', 'checkout', 'order'].includes(st)) checks.push({ name: `${STEP_LABEL[st]} success rate`, value: m?.successPct == null ? null : `${m.successPct}%`, threshold: `>= ${th.stepSuccessPct}%`, ...num(m?.successPct, (v) => v >= th.stepSuccessPct) });
   }
   checks.push({ name: 'Browser crashes', value: c.crashes, threshold: `<= ${th0.maxCrashes}`, status: c.crashes <= th0.maxCrashes ? 'pass' : 'fail' });
   checks.push({ name: 'Timeouts', value: c.timeouts, threshold: `<= ${th0.maxTimeouts}`, status: c.timeouts <= th0.maxTimeouts ? 'pass' : 'fail' });
@@ -29,8 +29,51 @@ function evaluateShopping(run, th0) {
   return { result, checks, reasons };
 }
 
+/** COD order + cancellation: PASS only when EVERY user placed a COD order (found in My Orders) AND cancelled it (status Cancelled verified).
+ *  FAIL beats everything; UNVERIFIED -> INCONCLUSIVE; BLOCKED (no account, no eligible product, COD unavailable) is reported as BLOCKED, never PASS. */
+function evaluateCod(run, th0) {
+  const s = run.snapshot, c = s.counts, n = run.users || 0, cod = s.cod, reasons = [], th = th0.shopping;
+  const v = cod ? cod.verdicts : { PASS: 0, FAIL: 0, UNVERIFIED: 0, BLOCKED: 0 };
+  const cc = cod ? cod.counts : { ordersOk: 0, ordersFailed: 0, cancelOk: 0, cancelFailed: 0, eligibilityFailures: 0 };
+  if (run.status === 'stopped') reasons.push('Test was stopped before completion');
+  if (run.status === 'failed') reasons.push(run.error || 'Test execution failed');
+  if (c.workerLost > 0) reasons.push('A worker was lost during the run');
+  if (c.usersReported < n) reasons.push(`Only ${c.usersReported} of ${n} users produced a result`);
+  if (run.config.cod && run.config.cod.mode === 'readiness') reasons.push('READINESS CHECK ONLY: no approved staging test account was provided, so no cart, checkout or order action was performed.');
+  for (const e of (s.errorSummary || []).filter((x) => x.category === 'blocked')) reasons.push(`BLOCKED: ${e.message}`);
+  const p95 = (o, lim) => (o && o.p95 != null ? { status: o.p95 < lim ? 'pass' : 'fail' } : { status: 'no-data' });
+  const checks = [
+    { name: 'Every user: COD order placed and found in My Orders', value: `${cc.ordersOk}/${n} verified, ${cc.ordersFailed} failed`, threshold: 'every user', status: cc.ordersFailed ? 'fail' : cc.ordersOk === n && n > 0 ? 'pass' : 'no-data' },
+    { name: 'Every user: order cancelled and status "Cancelled" verified', value: `${cc.cancelOk}/${n} verified, ${cc.cancelFailed} failed`, threshold: 'every user', status: cc.cancelFailed ? 'fail' : cc.cancelOk === n && n > 0 ? 'pass' : 'no-data' },
+    { name: 'Product price strictly below ₹10,000 verified', value: `${cc.eligibilityFailures} user(s) without an eligible product`, threshold: '0', status: cc.eligibilityFailures ? 'no-data' : 'pass' },
+    { name: 'Order creation response time P95', value: ms(cod && cod.orderCreate.p95), threshold: `< ${th.orderP95Ms} ms`, ...p95(cod && cod.orderCreate, th.orderP95Ms) },
+    { name: 'Cancellation response time P95', value: ms(cod && cod.cancel.p95), threshold: `< ${th.orderP95Ms} ms`, ...p95(cod && cod.cancel, th.orderP95Ms) },
+    { name: 'Browser crashes', value: c.crashes, threshold: `<= ${th0.maxCrashes}`, status: c.crashes <= th0.maxCrashes ? 'pass' : 'fail' },
+    { name: 'Timeouts', value: c.timeouts, threshold: `<= ${th0.maxTimeouts}`, status: c.timeouts <= th0.maxTimeouts ? 'pass' : 'fail' },
+  ];
+  let result;
+  if (v.FAIL || cc.ordersFailed || cc.cancelFailed || checks.some((k) => k.status === 'fail')) result = 'FAIL';
+  else if (v.UNVERIFIED) { result = 'INCONCLUSIVE'; reasons.push(`${v.UNVERIFIED} user journey(s) could not be fully verified, so they are not reported as passed`); }
+  else if (v.BLOCKED) result = 'BLOCKED';
+  else if (n > 0 && v.PASS === n && !reasons.length) result = 'PASS';
+  else result = 'INCONCLUSIVE';
+  return { result, checks, reasons };
+}
+
 export function evaluate(run, th) {
   const ev = evaluateBase(run, th), t = run.snapshot.threshold;
+  if (run.config && run.config.journey === 'evidence') {
+    const e = run.snapshot.evidence, n = run.users || 0;
+    for (const [k, label] of [['add', 'Add to cart verified (API + cart)'], ['remove', 'Remove from cart verified (API + cart)']]) {
+      const m = e ? e.counts[k] : { PASS: 0, FAILED: 0, UNVERIFIED: 0, SKIPPED: 0 };
+      const status = m.FAILED ? 'fail' : (m.UNVERIFIED || m.SKIPPED || m.PASS < n) ? 'no-data' : 'pass';
+      ev.checks.push({ name: label, value: `${m.PASS}/${n} verified, ${m.FAILED} failed, ${m.UNVERIFIED} unverified, ${m.SKIPPED} skipped`, threshold: 'every user verified', status });
+    }
+    const bad = ev.checks.filter((c) => /verified \(API/.test(c.name));
+    if (bad.some((c) => c.status === 'fail')) { ev.result = 'FAIL'; }
+    else if (bad.some((c) => c.status === 'no-data') && ev.result === 'PASS') { ev.result = 'INCONCLUSIVE'; ev.reasons.push('Some add/remove steps could not be verified, so they are not reported as passed'); }
+    if (run.snapshot.counts.unverified) ev.reasons.push(`${run.snapshot.counts.unverified} user journey(s) could not be fully verified`);
+  }
   // Requests the browsers made to the site under test: a high error rate is a failure even when every page "loaded".
   const h = run.snapshot.http && run.snapshot.http.target;
   if (h && h.requests > 0 && h.errorRate != null && th.httpErrorPct != null) {
@@ -46,7 +89,8 @@ export function evaluate(run, th) {
 }
 
 function evaluateBase(run, th) {
-  if (run.config && run.config.journey === 'shopping') return evaluateShopping(run, th);
+  if (run.config && run.config.journey === 'cod') return evaluateCod(run, th);
+  if (run.config && (run.config.journey === 'shopping' || run.config.journey === 'evidence')) return evaluateShopping(run, th);
   const c = run.snapshot.counts, s = run.snapshot;
   const reasons = [];
   if (run.status === 'stopped') reasons.push('Test was stopped before completion');
@@ -122,9 +166,9 @@ export function findings(run) {
     const third = Math.floor(pts.length / 3);
     const a = pts.slice(0, third).reduce((x, p) => x + p.avgLoginMs, 0) / third;
     const b = pts.slice(-third).reduce((x, p) => x + p.avgLoginMs, 0) / third;
-    if (b > a * 1.5) out.push(`${run.config && run.config.journey === 'shopping' ? 'Journey' : 'Login'} time degraded as concurrency increased (early avg ${Math.round(a)} ms -> late avg ${Math.round(b)} ms): ${run.config && run.config.journey === 'shopping' ? 'check page rendering, backend/API latency, CDN/WAF throttling and database load.' : 'look at auth service, DB connections and session store.'}`);
+    if (b > a * 1.5) out.push(`${run.config && run.config.journey !== 'login' ? 'Journey' : 'Login'} time degraded as concurrency increased (early avg ${Math.round(a)} ms -> late avg ${Math.round(b)} ms): ${run.config && run.config.journey === 'shopping' ? 'check page rendering, backend/API latency, CDN/WAF throttling and database load.' : 'look at auth service, DB connections and session store.'}`);
   }
-  if (run.config && run.config.journey === 'shopping') {
+  if (run.config && run.config.journey !== 'login') {
     const st = run.snapshot.steps || {}, worst = Object.entries(st).filter(([, v]) => v.p95 != null).sort((a, b) => b[1].p95 - a[1].p95)[0];
     if (worst) out.push(`Slowest step by P95: ${STEP_LABEL[worst[0]] || worst[0]} (${worst[1].p95} ms).`);
     if (c.functional) out.push(`${c.functional} functional failure(s) (missing products, empty cart, wrong cart total, selector mismatch): verify the configured selectors against the real page, and check stock/pricing data on staging.`);
@@ -132,6 +176,46 @@ export function findings(run) {
   }
   if (!out.length) out.push('No bottlenecks identified by the automated rules for this run.');
   return out;
+}
+
+const SHOT_LABEL = { 'product-details': 'Product details', 'cart-after-add': 'Add to cart (cart contents)', 'cart-after-remove': 'After Remove', 'final-cart': 'Final cart state', homepage: 'Homepage', 'navigation-electrical': 'Electrical navigation', 'parent-category': 'Parent category', 'child-category': 'Child category' };
+function evidenceHtml(run) {
+  const embed = run.evidenceEmbed || {}; let n = 0;
+  const img = (sid, sh) => { const k = `${sid}/${sh.file}`; if (!embed[k]) return `<div class="ph">${esc(SHOT_LABEL[sh.name] || sh.name)}: <code>evidence/${esc(k)}</code> (in the evidence download)</div>`; n++;
+    return `<figure><input type="checkbox" id="z${n}" class="zoom"><label for="z${n}"><img src="${embed[k]}" alt="${esc(SHOT_LABEL[sh.name] || sh.name)}"></label><figcaption>${esc(SHOT_LABEL[sh.name] || sh.name)} <small>${esc(sh.at)}</small></figcaption></figure>`; };
+  const byName = (m, ...names) => names.map((nm) => m.screenshots.find((x) => x.name === nm && !x.skipped)).filter(Boolean);
+  const stepRow = (m, id) => { const s = m.steps.find((x) => x.id === id); if (!s) return ''; const a = s.api;
+    return `<tr><td>${esc(s.label)}</td><td class="${esc(s.status)}">${esc(s.status)}</td><td>${a ? `${esc(a.method)} ${esc(a.url)} &rarr; HTTP ${a.status}` : '-'}</td><td>${a ? esc(a.ms) + ' ms' : '-'}</td><td>${esc(s.at)}</td><td>${(s.checks || []).map((c) => `${esc(c.name)}: <b class="${esc(c.status)}">${esc(c.status)}</b>${c.detail ? ' (' + esc(c.detail) + ')' : ''}`).join('<br>') || esc(s.error || s.details || '')}</td></tr>`; };
+  return `<h2>Shopping Journey Evidence</h2><p><small>One independent record per virtual user. A screenshot never decides PASS: each step is verified from the backend response and the real cart state. Click an image to enlarge.</small></p>
+<style>figure{display:inline-block;margin:4px;vertical-align:top;max-width:240px}figure img{max-width:230px;border:1px solid #d0d7de;cursor:zoom-in}.zoom{display:none}.zoom:checked + label img{position:fixed;inset:2%;max-width:96%;max-height:96%;margin:auto;z-index:9;background:#fff;cursor:zoom-out;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}.PASS{color:#1a7f37}.FAILED{color:#cf222e}.UNVERIFIED{color:#9a6700}.SKIPPED{color:#6e7781}.INFO{color:#6e7781}.ph{border:1px dashed #d0d7de;padding:6px;margin:4px;font-size:.8rem}</style>
+${run.evidence.map((m) => `<h3>User ${esc(m.sessionId)} &middot; <span class="${esc(m.verdict)}">${esc(m.verdict)}</span> &middot; ${esc(m.product ? m.product.name : '(no product reached)')}</h3>
+<div>${byName(m, 'product-details', 'cart-after-add', 'cart-after-remove', 'final-cart').map((sh) => img(m.sessionId, sh)).join('')}</div>
+<details><summary>Other screenshots (${m.screenshots.length} total)</summary>${m.screenshots.filter((x) => !['product-details', 'cart-after-add', 'cart-after-remove', 'final-cart'].includes(x.name) && !x.skipped).map((sh) => img(m.sessionId, sh)).join('')}</details>
+<table><tr><th>Step</th><th>Result</th><th>API endpoint</th><th>API time</th><th>Timestamp</th><th>Verification</th></tr>${['login', 'homepage', 'navigation', 'parent_category', 'child_category', 'product', 'add_to_cart', 'remove'].map((id) => stepRow(m, id)).join('')}</table>
+${m.cleanup && m.cleanup.status !== 'PASS' ? `<p class="${esc(m.cleanup.status)}">Cleanup ${esc(m.cleanup.status)}: ${esc(m.cleanup.note)}</p>` : ''}`).join('')}`;
+}
+
+const COD_SHOT = { 'product-details': 'Product details', 'cart-added': 'Product added to cart', 'cod-checkout': 'COD selected at checkout', 'order-placed': 'COD order placed', 'my-orders': 'My Orders showing the order', 'order-cancelled': 'Cancelled order status' };
+function codHtml(run) {
+  const embed = run.evidenceEmbed || {}; let n = 0;
+  const list = run.evidence.filter((m) => m.journey === 'cod'), cs = run.snapshot.cod;
+  const img = (m, sh) => { const k = `${m.sessionId}/${sh.file}`; const cap = `${esc(COD_SHOT[sh.name] || sh.name)} &middot; run ${esc(sh.runId)} &middot; user ${esc(sh.userId)} &middot; ${esc(sh.at)}${sh.productId ? ' &middot; product ' + esc(sh.productId) : ''}${sh.orderId ? ' &middot; order ' + esc(sh.orderId) : ''}`;
+    if (!embed[k]) return `<div class="ph">${cap}<br><code>test-results/run-${esc(run.id)}/user-${esc(m.sessionId)}/${esc(sh.file)}</code> (in the evidence download)</div>`; n++;
+    return `<figure><input type="checkbox" id="c${n}" class="zoom"><label for="c${n}"><img src="${embed[k]}" alt="${esc(COD_SHOT[sh.name] || sh.name)}"></label><figcaption>${cap}</figcaption></figure>`; };
+  const stepRow = (s) => { const a = s.api; return `<tr><td>${esc(s.label)}</td><td class="${esc(s.status)}">${esc(s.status)}</td><td>${a ? `${esc(a.method)} ${esc(a.url)}` : '-'}</td><td>${a ? a.status : '-'}</td><td>${a ? esc(a.ms) + ' ms' : '-'}</td><td>${esc(s.at)}</td>
+    <td>${(s.checks || []).map((c) => `${esc(c.name)}: <b class="${esc(c.status)}">${esc(c.status)}</b>${c.detail ? ' (' + esc(c.detail) + ')' : ''}`).join('<br>') || esc(s.error || s.reason || s.details || '')}</td></tr>`; };
+  return `<h2>COD Order &amp; Cancellation Evidence</h2><p><small>Orders are placed ONLY with Cash on Delivery, ONLY for products displayed below ₹10,000, with approved staging test accounts, and each user cancels only the order it created. A screenshot never decides pass or fail.</small></p>
+${cs ? `<table><tr><th>COD orders verified</th><td>${cs.counts.ordersOk}</td><th>COD orders failed</th><td>${cs.counts.ordersFailed}</td></tr><tr><th>Cancellations verified</th><td>${cs.counts.cancelOk}</td><th>Cancellations failed</th><td>${cs.counts.cancelFailed}</td></tr>
+<tr><th>Product eligibility failures</th><td>${cs.counts.eligibilityFailures}</td><th>Order creation time (avg / P95)</th><td>${ms(cs.orderCreate.avg)} / ${ms(cs.orderCreate.p95)}</td></tr><tr><th>Cancellation time (avg / P95)</th><td>${ms(cs.cancel.avg)} / ${ms(cs.cancel.p95)}</td><th>Journey time (avg)</th><td>${ms(cs.journey.avg)}</td></tr></table>` : ''}
+<style>figure{display:inline-block;margin:4px;vertical-align:top;max-width:250px}figure img{max-width:240px;border:1px solid #d0d7de;cursor:zoom-in}.zoom{display:none}.zoom:checked + label img{position:fixed;inset:2%;max-width:96%;max-height:96%;margin:auto;z-index:9;background:#fff;cursor:zoom-out;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}.PASS{color:#1a7f37}.FAIL{color:#cf222e}.UNVERIFIED{color:#9a6700}.BLOCKED{color:#8250df}.SKIPPED{color:#6e7781}.INFO{color:#6e7781}.ph{border:1px dashed #d0d7de;padding:6px;margin:4px;font-size:.78rem}figcaption{font-size:.7rem;color:#57606a}</style>
+${list.map((m) => `<h3>User ${esc(m.sessionId)} &middot; <span class="${esc(m.verdict)}">${esc(m.verdict)}</span> &middot; ${esc(m.mode)} mode &middot; account ${esc(m.account)}</h3>
+<table><tr><th>Product</th><td>${m.product ? esc(m.product.name) : '-'}</td><th>Product ID</th><td>${m.product ? esc(m.product.id) : '-'}</td></tr>
+<tr><th>Displayed price</th><td>${m.product ? '&#8377;' + esc(m.product.priceInr) + ' (limit: below &#8377;' + esc(m.product.limitInr) + ')' : '-'}</td><th>Payment method</th><td>${esc(m.paymentMethod || '-')}</td></tr>
+<tr><th>Order ID</th><td>${m.order ? esc(m.order.id) : '-'}</td><th>Final order status</th><td>${esc(m.orderStatus || '-')}</td></tr></table>
+<div>${['product-details', 'cart-added', 'cod-checkout', 'order-placed', 'my-orders', 'order-cancelled'].map((nm) => m.screenshots.find((x) => x.name === nm && !x.skipped)).filter(Boolean).map((sh) => img(m, sh)).join('')}</div>
+<details><summary>Other screenshots</summary>${m.screenshots.filter((x) => !(x.name in COD_SHOT) && !x.skipped).map((sh) => img(m, sh)).join('')}</details>
+<table><tr><th>Step</th><th>Result</th><th>API endpoint</th><th>HTTP</th><th>API time</th><th>Timestamp</th><th>Verification</th></tr>${m.steps.map(stepRow).join('')}</table>
+${m.cleanup && m.cleanup.status !== 'PASS' ? `<p class="${esc(m.cleanup.status)}"><b>Cleanup ${esc(m.cleanup.status)}:</b> ${esc(m.cleanup.note)}</p>` : ''}${m.blockedReason ? `<p class="BLOCKED"><b>BLOCKED:</b> ${esc(m.blockedReason)}</p>` : ''}`).join('')}`;
 }
 
 export function buildReport(run, th) {
@@ -148,6 +232,8 @@ export function buildReport(run, th) {
     navigationMetrics: { note: 'Full page navigations measured in the browser (Navigation Timing). One user makes many of these.', pageNavigations: run.snapshot.navigations ?? run.snapshot.pageLoad.n, pageLoad: run.snapshot.pageLoad },
     httpMetrics: run.snapshot.http || null,
     journeys: { completed: run.snapshot.counts.successful, failed: run.snapshot.counts.failed, note: 'A journey is one user finishing the whole configured flow.' },
+    evidence: (run.evidence || []).map((m) => ({ ...m, screenshots: m.screenshots.map((x) => ({ ...x, path: m.journey === 'cod' ? `test-results/run-${run.id}/user-${m.sessionId}/${x.file}` : `evidence/${m.sessionId}/${x.file}` })) })),
+    codSummary: run.snapshot.cod ? { mode: run.config.cod && run.config.cod.mode, counts: run.snapshot.cod.counts, verdicts: run.snapshot.cod.verdicts, orderCreate: run.snapshot.cod.orderCreate, cancel: run.snapshot.cod.cancel, addToCart: run.snapshot.cod.addToCart, journey: run.snapshot.cod.journey } : null,
     sectionResults: sectionResults(run), recommendations: recommendations(run), threshold: run.snapshot.threshold || null,
     summary: { users: run.users, ...run.snapshot.counts, successPct: run.snapshot.successPct, pageLoad: run.snapshot.pageLoad, loginResponse: run.snapshot.loginResponse, login: run.snapshot.login },
     steps: run.snapshot.steps, funnel: run.snapshot.funnel, journeyType: (run.config && run.config.journey) || 'login',
@@ -178,6 +264,8 @@ ${run.snapshot.http && run.snapshot.http.target.requests ? `<h2>HTTP request met
 <tr><th>Error rate</th><td>${run.snapshot.http.target.errorRate == null ? 'No data' : run.snapshot.http.target.errorRate + '%'} (4xx: ${run.snapshot.http.target.status['4xx']}, 5xx: ${run.snapshot.http.target.status['5xx']}, connection failures: ${run.snapshot.http.target.status.failed})</td></tr>
 <tr><th>Response time (avg / P50 / P95 / P99 / max)</th><td>${ms(run.snapshot.http.target.avg)} / ${ms(run.snapshot.http.target.p50)} / ${ms(run.snapshot.http.target.p95)} / ${ms(run.snapshot.http.target.p99)} / ${ms(run.snapshot.http.target.max)}</td></tr>
 <tr><th>Third-party requests (not counted above)</th><td>${run.snapshot.http.thirdParty.requests}</td></tr></table>` : ''}
+${run.evidence && run.evidence.some((m) => m.journey !== 'cod') ? evidenceHtml({ ...run, evidence: run.evidence.filter((m) => m.journey !== 'cod') }) : ''}
+${run.evidence && run.evidence.some((m) => m.journey === 'cod') ? codHtml(run) : ''}
 <h2>Results by website section</h2><table><tr><th>Section</th><th>Steps OK</th><th>Steps failed</th><th>Avg step</th><th>HTTP requests</th><th>Request errors</th><th>Avg request</th><th>P95 request</th></tr>
 ${rows(sectionResults(run), (r) => `<tr><td>${esc(r.section)}</td><td>${r.stepsOk}</td><td>${r.stepsFailed}</td><td>${ms(r.avgStepMs)}</td><td>${r.requests}</td><td>${r.requestErrors}${r.requestErrorRate != null ? ' (' + r.requestErrorRate + '%)' : ''}</td><td>${ms(r.avgRequestMs)}</td><td>${ms(r.p95RequestMs)}</td></tr>`)}</table>
 ${run.snapshot.threshold ? `<h2>Capacity (Threshold test)</h2><p><b>${esc(run.snapshot.threshold.summary)}</b></p>` : ''}

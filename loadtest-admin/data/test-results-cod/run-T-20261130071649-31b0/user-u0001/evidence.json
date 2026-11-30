@@ -1,0 +1,121 @@
+{
+  "journey": "cod",
+  "sessionId": "u0001",
+  "runId": "T-20261130071649-31b0",
+  "userId": "u0001",
+  "account": "u1***@t.test",
+  "mode": "full",
+  "startedAt": "2026-11-30T07:16:49.488Z",
+  "endedAt": "2026-11-30T07:16:59.475Z",
+  "product": null,
+  "order": null,
+  "paymentMethod": null,
+  "orderStatus": null,
+  "apis": {},
+  "steps": [
+    {
+      "id": "login",
+      "label": "Sign in",
+      "status": "PASS",
+      "at": "2026-11-30T07:16:50.872Z",
+      "ms": 183
+    },
+    {
+      "id": "discovery",
+      "label": "Product discovery",
+      "status": "PASS",
+      "at": "2026-11-30T07:16:54.812Z",
+      "details": "Explored 1 child category: House Wires & Cables (7 products, 3 eligible)",
+      "explored": [
+        {
+          "category": "House Wires & Cables",
+          "products": 7,
+          "eligible": 3,
+          "priceAtOrAboveLimit": 3,
+          "outOfStock": 1,
+          "priceUnreadable": 0
+        }
+      ]
+    },
+    {
+      "id": "eligibility",
+      "label": "Product eligibility (price below ₹10,000)",
+      "status": "BLOCKED",
+      "at": "2026-11-30T07:16:59.474Z",
+      "reason": "No in-stock product priced below ₹10000 could be verified. Seen: 7 products, 3 priced at or above ₹10000, 1 out of stock, 0 with an unreadable price. Rejected after opening: Copper Cable 90m: displayed price ₹29999 is not below ₹10000 (listing said ₹9999); Modular Switch Set: displayed price ₹21499 is not below ₹10000 (listing said ₹1499); LED Panel Light: displayed price ₹22200 is not below ₹10000 (listing said ₹2200).",
+      "rejected": [
+        "Copper Cable 90m: displayed price ₹29999 is not below ₹10000 (listing said ₹9999)",
+        "Modular Switch Set: displayed price ₹21499 is not below ₹10000 (listing said ₹1499)",
+        "LED Panel Light: displayed price ₹22200 is not below ₹10000 (listing said ₹2200)"
+      ]
+    },
+    {
+      "id": "details",
+      "label": "Product details",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:16:59.475Z",
+      "reason": "No in-stock product priced below ₹10000 could be verified. Seen: 7 products, 3 priced at or above ₹10000, 1 out of stock, 0 with an unreadable price. Rejected after opening: Copper Cable 90m: displayed price ₹29999 is not below ₹10000 (listing said ₹9999); Modular Switch Set: displayed price ₹21499 is not below ₹10000 (listing said ₹1499); LED Panel Light: displayed price ₹22200 is not below ₹10000 (listing said ₹2200)."
+    },
+    {
+      "id": "add_to_cart",
+      "label": "Add to Cart",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:16:59.475Z",
+      "reason": "No in-stock product priced below ₹10000 could be verified. Seen: 7 products, 3 priced at or above ₹10000, 1 out of stock, 0 with an unreadable price. Rejected after opening: Copper Cable 90m: displayed price ₹29999 is not below ₹10000 (listing said ₹9999); Modular Switch Set: displayed price ₹21499 is not below ₹10000 (listing said ₹1499); LED Panel Light: displayed price ₹22200 is not below ₹10000 (listing said ₹2200)."
+    },
+    {
+      "id": "cod_available",
+      "label": "COD availability",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:16:59.475Z",
+      "reason": "No in-stock product priced below ₹10000 could be verified. Seen: 7 products, 3 priced at or above ₹10000, 1 out of stock, 0 with an unreadable price. Rejected after opening: Copper Cable 90m: displayed price ₹29999 is not below ₹10000 (listing said ₹9999); Modular Switch Set: displayed price ₹21499 is not below ₹10000 (listing said ₹1499); LED Panel Light: displayed price ₹22200 is not below ₹10000 (listing said ₹2200)."
+    },
+    {
+      "id": "place_order",
+      "label": "COD order placement",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:16:59.475Z",
+      "reason": "No in-stock product priced below ₹10000 could be verified. Seen: 7 products, 3 priced at or above ₹10000, 1 out of stock, 0 with an unreadable price. Rejected after opening: Copper Cable 90m: displayed price ₹29999 is not below ₹10000 (listing said ₹9999); Modular Switch Set: displayed price ₹21499 is not below ₹10000 (listing said ₹1499); LED Panel Light: displayed price ₹22200 is not below ₹10000 (listing said ₹2200)."
+    },
+    {
+      "id": "verify_order",
+      "label": "Order verification (My Orders)",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:16:59.475Z",
+      "reason": "No in-stock product priced below ₹10000 could be verified. Seen: 7 products, 3 priced at or above ₹10000, 1 out of stock, 0 with an unreadable price. Rejected after opening: Copper Cable 90m: displayed price ₹29999 is not below ₹10000 (listing said ₹9999); Modular Switch Set: displayed price ₹21499 is not below ₹10000 (listing said ₹1499); LED Panel Light: displayed price ₹22200 is not below ₹10000 (listing said ₹2200)."
+    },
+    {
+      "id": "cancel_order",
+      "label": "Order cancellation",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:16:59.475Z",
+      "reason": "No in-stock product priced below ₹10000 could be verified. Seen: 7 products, 3 priced at or above ₹10000, 1 out of stock, 0 with an unreadable price. Rejected after opening: Copper Cable 90m: displayed price ₹29999 is not below ₹10000 (listing said ₹9999); Modular Switch Set: displayed price ₹21499 is not below ₹10000 (listing said ₹1499); LED Panel Light: displayed price ₹22200 is not below ₹10000 (listing said ₹2200)."
+    },
+    {
+      "id": "verify_cancel",
+      "label": "Cancellation verification",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:16:59.475Z",
+      "reason": "No in-stock product priced below ₹10000 could be verified. Seen: 7 products, 3 priced at or above ₹10000, 1 out of stock, 0 with an unreadable price. Rejected after opening: Copper Cable 90m: displayed price ₹29999 is not below ₹10000 (listing said ₹9999); Modular Switch Set: displayed price ₹21499 is not below ₹10000 (listing said ₹1499); LED Panel Light: displayed price ₹22200 is not below ₹10000 (listing said ₹2200)."
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "eligibility-blocked",
+      "file": "eligibility-blocked.png",
+      "size": 14241,
+      "at": "2026-11-30T07:16:59.474Z",
+      "url": "http://127.0.0.1:53159/p/prd_2200/led-panel-light",
+      "runId": "T-20261130071649-31b0",
+      "userId": "u0001",
+      "productId": null,
+      "productName": null,
+      "orderId": null
+    }
+  ],
+  "notes": [],
+  "verdict": "BLOCKED",
+  "cleanup": null,
+  "blockedReason": "No in-stock product priced below ₹10000 could be verified. Seen: 7 products, 3 priced at or above ₹10000, 1 out of stock, 0 with an unreadable price. Rejected after opening: Copper Cable 90m: displayed price ₹29999 is not below ₹10000 (listing said ₹9999); Modular Switch Set: displayed price ₹21499 is not below ₹10000 (listing said ₹1499); LED Panel Light: displayed price ₹22200 is not below ₹10000 (listing said ₹2200).",
+  "worker": "local"
+}

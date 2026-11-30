@@ -1,0 +1,87 @@
+[
+  {
+    "n": "Individual user filter shows only that user's requests",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "n": "Failures-only filter lists failed requests (highlighted)",
+    "ok": true,
+    "note": "12:39:09 PM u0004 GET /static/missing-banner.png 404 1114 FAILED"
+  },
+  {
+    "n": "Live user updates: Active users > 0 while running",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "n": "Browser URL changed as users moved between real pages",
+    "ok": true,
+    "note": "16 distinct paths seen live: / , /account/orders , /c/cat_el/electrical , /c/cat_el/electrical?category=cat_wires , /p/prd_9999/copper-cable-90m , /cart"
+  },
+  {
+    "n": "Journey steps update live (RUNNING step changed through the journey)",
+    "ok": true,
+    "note": "11 distinct running steps seen: Opening Homepage > Clicking Electrical > Selecting Child Category > Selecting Product > Adding Product to Cart > Verifying Cart > Opening Checkout > Opening My Orders > Placing Test Order > Cancelling Test Order > Verifying Cancelled Status"
+  },
+  {
+    "n": "Each user has its own progress (never mixed)",
+    "ok": true,
+    "note": "u0001:0,1,3,4,6,7,8,12,13,14,15 | u0002:0,1,3,4,10,12,13,14,15 | u0003:0,1,3,8,10,12,13,14,15 | u0004:0,6,7,8,10,12,13,14"
+  },
+  {
+    "n": "API requests appear live (cart add / order POSTs listed)",
+    "ok": true,
+    "note": "124 browser requests counted"
+  },
+  {
+    "n": "Failed request highlighted in red (real 404s from the browser)",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "n": "CPU and RAM values update with real numbers",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "n": "Four live videos play at once",
+    "ok": true,
+    "note": "{\"cards\":4,\"advancing\":4}"
+  },
+  {
+    "n": "Screenshot fallback is labelled as a screenshot with a capture time",
+    "ok": true,
+    "note": "📷 SCREENSHOT · captured 12:39:06 PM"
+  },
+  {
+    "n": "Dashboard matches what the shop actually received (4 orders, 4 own cancellations, no fake events)",
+    "ok": true,
+    "note": "orders=4 cancels=4"
+  },
+  {
+    "n": "All 4 users finished PASS with a Cancelled order (evidence cards)",
+    "ok": true,
+    "note": "4 cards"
+  },
+  {
+    "n": "No cookies / tokens / session values in the dashboard",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "n": "Stop testing: run is stopped, partial results saved, lock released (history shows stopped run)",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "n": "Dashboard remains responsive after the run",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "n": "No page errors in the dashboard",
+    "ok": true,
+    "note": ""
+  }
+]

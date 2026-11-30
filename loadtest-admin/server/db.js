@@ -20,6 +20,7 @@ export function openDb(file) {
       options_json TEXT, report_json TEXT, error TEXT, approved_json TEXT, approved_at TEXT
     );`);
   db.exec(`CREATE TABLE IF NOT EXISTS run_artifacts (run_id TEXT PRIMARY KEY, sessions_json TEXT, recordings_json TEXT);`);
+  try { db.exec('ALTER TABLE run_artifacts ADD COLUMN evidence_json TEXT'); } catch { /* column already exists */ }
   db.prepare("UPDATE discoveries SET status='failed', error='Server restarted during discovery', ended_at=? WHERE status IN ('running','starting')").run(new Date().toISOString());
   // Anything left "running" by a previous process can no longer be trusted.
   db.prepare("UPDATE test_runs SET status='failed', result='INCONCLUSIVE', error='Server restarted while test was running', ended_at=? WHERE status IN ('running','starting','stopping')").run(new Date().toISOString());
@@ -47,6 +48,6 @@ export const discoveriesDb = (db) => ({
 });
 
 export const artifactsDb = (db) => ({
-  save: (runId, sessions, recordings) => db.prepare('INSERT OR REPLACE INTO run_artifacts (run_id,sessions_json,recordings_json) VALUES (?,?,?)').run(runId, JSON.stringify(sessions), JSON.stringify(recordings)),
-  get: (runId) => { const r = db.prepare('SELECT sessions_json, recordings_json FROM run_artifacts WHERE run_id=?').get(runId); return r ? { sessions: JSON.parse(r.sessions_json), recordings: JSON.parse(r.recordings_json) } : null; },
+  save: (runId, sessions, recordings, evidence) => db.prepare('INSERT OR REPLACE INTO run_artifacts (run_id,sessions_json,recordings_json,evidence_json) VALUES (?,?,?,?)').run(runId, JSON.stringify(sessions), JSON.stringify(recordings), JSON.stringify(evidence || null)),
+  get: (runId) => { const r = db.prepare('SELECT sessions_json, recordings_json, evidence_json FROM run_artifacts WHERE run_id=?').get(runId); return r ? { sessions: JSON.parse(r.sessions_json), recordings: JSON.parse(r.recordings_json), evidence: r.evidence_json ? JSON.parse(r.evidence_json) : null } : null; },
 });

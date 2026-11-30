@@ -1,0 +1,87 @@
+[
+  {
+    "name": "1a Login page: wrong password shows an error and does not sign in",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "1b Admin login with the right password",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "1c Sign out returns to the login page, then sign in again",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "1d Navigation: Reports, Advanced, Quick test tabs open",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "1e Form validation: bad URL, URL not on allow-list, user ranges per mode",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "1f Responsive layout: phone width has no horizontal scrolling",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "1g Light/dark theme toggle works",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "1h COD option replaces test modes; user count limited to 1-5",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "1i Upload: CSV, single JSON session, and multiple JSON sessions are all counted",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "1j Without the approval box the run is refused with a clear message",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "2 One user: COD order + cancellation starts, live progress is real, run completes PASS",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "2b Harness verification: exactly 1 order, COD only, only its own order cancelled, no Pay/partial-cancel click, unrelated order untouched",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "3 Downloads: ZIP has screenshots + evidence.json with API details; HTML and JSON reports contain the COD evidence",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "3b Report history lists the run and View results opens it",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "4 Stop Testing mid-run: run stops, partial result saved, lock released",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "5 Three users: separate contexts/accounts/carts/orders, each cancels only its own",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "6 No unexpected browser console/page errors during the whole walkthrough",
+    "ok": true,
+    "note": ""
+  }
+]
