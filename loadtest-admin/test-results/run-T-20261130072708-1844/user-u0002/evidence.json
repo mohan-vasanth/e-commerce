@@ -1,0 +1,168 @@
+{
+  "journey": "cod",
+  "sessionId": "u0002",
+  "runId": "T-20261130072708-1844",
+  "userId": "u0002",
+  "account": "",
+  "mode": "readiness",
+  "startedAt": "2026-11-30T07:27:14.960Z",
+  "endedAt": "2026-11-30T07:27:26.779Z",
+  "product": {
+    "id": "prd_06gvdkqfynsx58avx6e7vbhe0w",
+    "name": "Power Cable",
+    "priceInr": 190,
+    "priceText": "₹190",
+    "listingPrice": 190,
+    "availability": "In stock",
+    "url": "https://pp.asuremart.com/p/prd_06gvdkqfynsx58avx6e7vbhe0w/power-cable",
+    "limitInr": 10000,
+    "category": "House Wires & Cables"
+  },
+  "order": null,
+  "paymentMethod": null,
+  "orderStatus": null,
+  "apis": {},
+  "steps": [
+    {
+      "id": "discovery",
+      "label": "Product discovery",
+      "status": "PASS",
+      "at": "2026-11-30T07:27:19.421Z",
+      "details": "Explored 1 child category: House Wires & Cables (8 products, 7 eligible)",
+      "explored": [
+        {
+          "category": "House Wires & Cables",
+          "products": 8,
+          "eligible": 7,
+          "priceAtOrAboveLimit": 1,
+          "outOfStock": 0,
+          "priceUnreadable": 0
+        }
+      ]
+    },
+    {
+      "id": "eligibility",
+      "label": "Product eligibility (price below ₹10,000)",
+      "status": "PASS",
+      "at": "2026-11-30T07:27:26.670Z",
+      "details": "\"Power Cable\" is displayed at ₹190, strictly below ₹10000; 1 product(s) at or above the limit were never selected",
+      "rejected": [],
+      "checks": [
+        {
+          "name": "Displayed price below ₹10,000",
+          "status": "PASS",
+          "detail": "₹190"
+        },
+        {
+          "name": "In stock",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "label": "Product details",
+      "status": "PASS",
+      "at": "2026-11-30T07:27:26.779Z",
+      "checks": [
+        {
+          "name": "Product name",
+          "status": "PASS",
+          "detail": "Power Cable"
+        },
+        {
+          "name": "Product ID",
+          "status": "PASS",
+          "detail": "prd_06gvdkqfynsx58avx6e7vbhe0w"
+        },
+        {
+          "name": "Displayed price",
+          "status": "PASS",
+          "detail": "₹190 (₹190)"
+        },
+        {
+          "name": "Availability",
+          "status": "PASS",
+          "detail": "In stock, Add to cart enabled"
+        }
+      ],
+      "screenshots": [
+        "product-details.png"
+      ],
+      "product": {
+        "id": "prd_06gvdkqfynsx58avx6e7vbhe0w",
+        "name": "Power Cable",
+        "priceInr": 190,
+        "priceText": "₹190",
+        "listingPrice": 190,
+        "availability": "In stock",
+        "url": "https://pp.asuremart.com/p/prd_06gvdkqfynsx58avx6e7vbhe0w/power-cable",
+        "limitInr": 10000,
+        "category": "House Wires & Cables"
+      }
+    },
+    {
+      "id": "add_to_cart",
+      "label": "Add to Cart",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:27:26.779Z",
+      "reason": "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed."
+    },
+    {
+      "id": "cod_available",
+      "label": "COD availability",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:27:26.779Z",
+      "reason": "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed."
+    },
+    {
+      "id": "place_order",
+      "label": "COD order placement",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:27:26.779Z",
+      "reason": "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed."
+    },
+    {
+      "id": "verify_order",
+      "label": "Order verification (My Orders)",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:27:26.779Z",
+      "reason": "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed."
+    },
+    {
+      "id": "cancel_order",
+      "label": "Order cancellation",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:27:26.779Z",
+      "reason": "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed."
+    },
+    {
+      "id": "verify_cancel",
+      "label": "Cancellation verification",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:27:26.779Z",
+      "reason": "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed."
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "product-details",
+      "file": "product-details.png",
+      "size": 258447,
+      "at": "2026-11-30T07:27:26.779Z",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkqfynsx58avx6e7vbhe0w/power-cable",
+      "runId": "T-20261130072708-1844",
+      "userId": "u0002",
+      "productId": "prd_06gvdkqfynsx58avx6e7vbhe0w",
+      "productName": "Power Cable",
+      "orderId": null
+    }
+  ],
+  "notes": [
+    "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed."
+  ],
+  "verdict": "BLOCKED",
+  "cleanup": null,
+  "blockedReason": "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed.",
+  "worker": "local"
+}

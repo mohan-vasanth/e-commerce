@@ -1,0 +1,168 @@
+{
+  "journey": "cod",
+  "sessionId": "u0004",
+  "runId": "T-20261130072708-1844",
+  "userId": "u0004",
+  "account": "",
+  "mode": "readiness",
+  "startedAt": "2026-11-30T07:27:26.957Z",
+  "endedAt": "2026-11-30T07:27:39.043Z",
+  "product": {
+    "id": "prd_06gvdkjzsxszb7v13w9xgbbbyw",
+    "name": "4.0 Sqmm House Wiring Cable 90Mtrs",
+    "priceInr": 6487,
+    "priceText": "₹6,487",
+    "listingPrice": 6487,
+    "availability": "In stock",
+    "url": "https://pp.asuremart.com/p/prd_06gvdkjzsxszb7v13w9xgbbbyw/4-0-sqmm-house-wiring-cable-90mtrs",
+    "limitInr": 10000,
+    "category": "House Wires & Cables"
+  },
+  "order": null,
+  "paymentMethod": null,
+  "orderStatus": null,
+  "apis": {},
+  "steps": [
+    {
+      "id": "discovery",
+      "label": "Product discovery",
+      "status": "PASS",
+      "at": "2026-11-30T07:27:31.326Z",
+      "details": "Explored 1 child category: House Wires & Cables (8 products, 7 eligible)",
+      "explored": [
+        {
+          "category": "House Wires & Cables",
+          "products": 8,
+          "eligible": 7,
+          "priceAtOrAboveLimit": 1,
+          "outOfStock": 0,
+          "priceUnreadable": 0
+        }
+      ]
+    },
+    {
+      "id": "eligibility",
+      "label": "Product eligibility (price below ₹10,000)",
+      "status": "PASS",
+      "at": "2026-11-30T07:27:38.947Z",
+      "details": "\"4.0 Sqmm House Wiring Cable 90Mtrs\" is displayed at ₹6487, strictly below ₹10000; 1 product(s) at or above the limit were never selected",
+      "rejected": [],
+      "checks": [
+        {
+          "name": "Displayed price below ₹10,000",
+          "status": "PASS",
+          "detail": "₹6487"
+        },
+        {
+          "name": "In stock",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "label": "Product details",
+      "status": "PASS",
+      "at": "2026-11-30T07:27:39.043Z",
+      "checks": [
+        {
+          "name": "Product name",
+          "status": "PASS",
+          "detail": "4.0 Sqmm House Wiring Cable 90Mtrs"
+        },
+        {
+          "name": "Product ID",
+          "status": "PASS",
+          "detail": "prd_06gvdkjzsxszb7v13w9xgbbbyw"
+        },
+        {
+          "name": "Displayed price",
+          "status": "PASS",
+          "detail": "₹6487 (₹6,487)"
+        },
+        {
+          "name": "Availability",
+          "status": "PASS",
+          "detail": "In stock, Add to cart enabled"
+        }
+      ],
+      "screenshots": [
+        "product-details.png"
+      ],
+      "product": {
+        "id": "prd_06gvdkjzsxszb7v13w9xgbbbyw",
+        "name": "4.0 Sqmm House Wiring Cable 90Mtrs",
+        "priceInr": 6487,
+        "priceText": "₹6,487",
+        "listingPrice": 6487,
+        "availability": "In stock",
+        "url": "https://pp.asuremart.com/p/prd_06gvdkjzsxszb7v13w9xgbbbyw/4-0-sqmm-house-wiring-cable-90mtrs",
+        "limitInr": 10000,
+        "category": "House Wires & Cables"
+      }
+    },
+    {
+      "id": "add_to_cart",
+      "label": "Add to Cart",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:27:39.043Z",
+      "reason": "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed."
+    },
+    {
+      "id": "cod_available",
+      "label": "COD availability",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:27:39.043Z",
+      "reason": "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed."
+    },
+    {
+      "id": "place_order",
+      "label": "COD order placement",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:27:39.043Z",
+      "reason": "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed."
+    },
+    {
+      "id": "verify_order",
+      "label": "Order verification (My Orders)",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:27:39.043Z",
+      "reason": "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed."
+    },
+    {
+      "id": "cancel_order",
+      "label": "Order cancellation",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:27:39.043Z",
+      "reason": "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed."
+    },
+    {
+      "id": "verify_cancel",
+      "label": "Cancellation verification",
+      "status": "SKIPPED",
+      "at": "2026-11-30T07:27:39.043Z",
+      "reason": "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed."
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "product-details",
+      "file": "product-details.png",
+      "size": 340685,
+      "at": "2026-11-30T07:27:39.043Z",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkjzsxszb7v13w9xgbbbyw/4-0-sqmm-house-wiring-cable-90mtrs",
+      "runId": "T-20261130072708-1844",
+      "userId": "u0004",
+      "productId": "prd_06gvdkjzsxszb7v13w9xgbbbyw",
+      "productName": "4.0 Sqmm House Wiring Cable 90Mtrs",
+      "orderId": null
+    }
+  ],
+  "notes": [
+    "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed."
+  ],
+  "verdict": "BLOCKED",
+  "cleanup": null,
+  "blockedReason": "No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed.",
+  "worker": "local"
+}
