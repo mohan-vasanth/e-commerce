@@ -1,0 +1,7 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: app-server
+    static_configs:
+      # Replace with the app host(s) running node_exporter (9100) or windows_exporter (9182)
+      - targets: ["APP_SERVER_HOST:9100"]

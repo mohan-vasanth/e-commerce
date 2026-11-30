@@ -1,0 +1,916 @@
+{
+  "testId": "T-20261128115251-7a79",
+  "testType": "Low Testing (real browser sessions)",
+  "result": "PASS",
+  "resultReasons": [],
+  "status": "completed",
+  "startedAt": "2026-11-28T11:52:51.657Z",
+  "endedAt": "2026-11-28T11:54:23.526Z",
+  "durationSeconds": 92,
+  "config": {
+    "journey": "shopping",
+    "scenario": "smoke",
+    "targetUrl": "https://pp.asuremart.com",
+    "mode": "headless",
+    "users": 3,
+    "rampUpMinutes": 0.5,
+    "durationMinutes": 1,
+    "timeoutSeconds": 45,
+    "loginMode": "password",
+    "otpSelector": "",
+    "otpSubmitSelector": "",
+    "signedOutSelector": "",
+    "loginUrl": "",
+    "loginPath": "",
+    "authenticatedPath": "",
+    "usernameSelector": "",
+    "passwordSelector": "",
+    "submitSelector": "",
+    "successSelector": "",
+    "failureSelector": "",
+    "accountsProvided": 0,
+    "recording": "sample",
+    "recordSample": 1,
+    "liveView": true,
+    "shop": {
+      "depth": "browse",
+      "categorySelector": "a[href*=\"/c/\"]",
+      "productLinkSelector": "a[href*=\"/p/\"]",
+      "productDetailSelector": "h1",
+      "quantitySelector": "input[aria-label^=\"Quantity of\"]",
+      "quantityMin": 1,
+      "quantityMax": 1,
+      "productsPerJourney": 1,
+      "addToCartSelector": "button:visible:has-text(\"Add to cart\")",
+      "totalTolerancePct": 0,
+      "shippingFields": [],
+      "paymentFields": [],
+      "emailDomain": "example.test",
+      "customer": {},
+      "requireLogin": false
+    },
+    "sandboxConfirmed": false
+  },
+  "workers": [
+    {
+      "id": "local",
+      "kind": "local",
+      "assigned": 3
+    }
+  ],
+  "measurementNotes": {
+    "realBrowserSessions": "Each user is a real Playwright Chromium session (isolated context + tab).",
+    "simulatedVirtualUsers": "None - no simulated users are counted.",
+    "httpApiRequests": "Not used in this run (optional k6 HTTP load is separate).",
+    "serverSideMetrics": "Target-server CPU/memory are not collected by this tool; load-generator resources are shown from the workers."
+  },
+  "navigationMetrics": {
+    "note": "Full page navigations measured in the browser (Navigation Timing). One user makes many of these.",
+    "pageNavigations": 224,
+    "pageLoad": {
+      "n": 224,
+      "avg": 623,
+      "p90": 1311,
+      "p95": 1709,
+      "p99": 2337,
+      "max": 2695
+    }
+  },
+  "httpMetrics": {
+    "note": "Requests made by the real browsers (pages, scripts, images, XHR/fetch). Not server-side logs, and not one request per user. Requests the browser itself cancelled (for example when a user moved to the next page) are not counted as errors.",
+    "target": {
+      "requests": 24417,
+      "status": {
+        "2xx": 24410,
+        "3xx": 0,
+        "4xx": 0,
+        "5xx": 7,
+        "failed": 0
+      },
+      "errors": 7,
+      "errorRate": 0,
+      "cached": 0,
+      "aborted": 212,
+      "rps": 265.8,
+      "n": 24417,
+      "avg": 169,
+      "p50": 21,
+      "p95": 800,
+      "p99": 1610,
+      "max": 2060,
+      "min": 0
+    },
+    "thirdParty": {
+      "requests": 4937,
+      "errors": 0
+    },
+    "sections": [
+      {
+        "section": "Product page",
+        "requests": 8412,
+        "status": {
+          "2xx": 0,
+          "3xx": 0,
+          "4xx": 0,
+          "5xx": 2,
+          "failed": 0
+        },
+        "errors": 2,
+        "errorRate": 0,
+        "cached": 0,
+        "aborted": 0,
+        "rps": 91.6,
+        "n": 8412,
+        "avg": 33,
+        "p50": 5,
+        "p95": 147,
+        "p99": 260,
+        "max": 1365,
+        "min": 0
+      },
+      {
+        "section": "Homepage",
+        "requests": 8032,
+        "status": {
+          "2xx": 0,
+          "3xx": 0,
+          "4xx": 0,
+          "5xx": 2,
+          "failed": 0
+        },
+        "errors": 2,
+        "errorRate": 0,
+        "cached": 0,
+        "aborted": 0,
+        "rps": 87.4,
+        "n": 8032,
+        "avg": 447,
+        "p50": 396,
+        "p95": 1217,
+        "p99": 1852,
+        "max": 2060,
+        "min": 1
+      },
+      {
+        "section": "Category",
+        "requests": 7914,
+        "status": {
+          "2xx": 0,
+          "3xx": 0,
+          "4xx": 0,
+          "5xx": 3,
+          "failed": 0
+        },
+        "errors": 3,
+        "errorRate": 0,
+        "cached": 0,
+        "aborted": 0,
+        "rps": 86.1,
+        "n": 7914,
+        "avg": 34,
+        "p50": 5,
+        "p95": 127,
+        "p99": 1058,
+        "max": 1669,
+        "min": 0
+      },
+      {
+        "section": "Product list",
+        "requests": 59,
+        "status": {
+          "2xx": 0,
+          "3xx": 0,
+          "4xx": 0,
+          "5xx": 0,
+          "failed": 0
+        },
+        "errors": 0,
+        "errorRate": 0,
+        "cached": 0,
+        "aborted": 0,
+        "rps": 0.6,
+        "n": 59,
+        "avg": 13,
+        "p50": 5,
+        "p95": 71,
+        "p99": 81.711,
+        "max": 82,
+        "min": 1
+      }
+    ]
+  },
+  "journeys": {
+    "completed": 56,
+    "failed": 0,
+    "note": "A journey is one user finishing the whole configured flow."
+  },
+  "sectionResults": [
+    {
+      "section": "Homepage",
+      "steps": 56,
+      "stepsOk": 56,
+      "stepsFailed": 0,
+      "avgStepMs": 1089,
+      "p95StepMs": 2094,
+      "requests": 8032,
+      "requestErrors": 2,
+      "requestErrorRate": 0,
+      "avgRequestMs": 447,
+      "p95RequestMs": 1217
+    },
+    {
+      "section": "Category",
+      "steps": 56,
+      "stepsOk": 56,
+      "stepsFailed": 0,
+      "avgStepMs": 542,
+      "p95StepMs": 1048,
+      "requests": 7914,
+      "requestErrors": 3,
+      "requestErrorRate": 0,
+      "avgRequestMs": 34,
+      "p95RequestMs": 127
+    },
+    {
+      "section": "Product list",
+      "steps": 56,
+      "stepsOk": 56,
+      "stepsFailed": 0,
+      "avgStepMs": 54,
+      "p95StepMs": 380,
+      "requests": 59,
+      "requestErrors": 0,
+      "requestErrorRate": 0,
+      "avgRequestMs": 13,
+      "p95RequestMs": 71
+    },
+    {
+      "section": "Product page",
+      "steps": 56,
+      "stepsOk": 56,
+      "stepsFailed": 0,
+      "avgStepMs": 809,
+      "p95StepMs": 1870,
+      "requests": 8412,
+      "requestErrors": 2,
+      "requestErrorRate": 0,
+      "avgRequestMs": 33,
+      "p95RequestMs": 147
+    }
+  ],
+  "recommendations": [
+    {
+      "level": "info",
+      "text": "No problems were found in this run. To learn the real limit, run a Threshold test next."
+    }
+  ],
+  "threshold": null,
+  "summary": {
+    "users": 3,
+    "started": 3,
+    "active": 0,
+    "successful": 56,
+    "failed": 0,
+    "attempts": 56,
+    "usersReported": 3,
+    "crashes": 0,
+    "timeouts": 0,
+    "navFailures": 0,
+    "functional": 0,
+    "botProtection": 0,
+    "authFailures": 0,
+    "unresponsive": 0,
+    "other": 0,
+    "workerLost": 0,
+    "postLoginFailures": 0,
+    "successPct": 100,
+    "pageLoad": {
+      "n": 224,
+      "avg": 623,
+      "p90": 1311,
+      "p95": 1709,
+      "p99": 2337,
+      "max": 2695
+    },
+    "loginResponse": {
+      "n": 0,
+      "avg": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "max": null
+    },
+    "login": {
+      "n": 56,
+      "avg": 3378,
+      "p90": 4310,
+      "p95": 10403,
+      "p99": 11690,
+      "max": 11690
+    }
+  },
+  "steps": {
+    "homepage": {
+      "n": 56,
+      "avg": 1089,
+      "p90": 1826,
+      "p95": 2094,
+      "p99": 2695,
+      "max": 2695,
+      "ok": 56,
+      "fail": 0,
+      "successPct": 100
+    },
+    "category": {
+      "n": 56,
+      "avg": 542,
+      "p90": 868,
+      "p95": 1048,
+      "p99": 1184,
+      "max": 1184,
+      "ok": 56,
+      "fail": 0,
+      "successPct": 100
+    },
+    "listing": {
+      "n": 56,
+      "avg": 54,
+      "p90": 297,
+      "p95": 380,
+      "p99": 447,
+      "max": 447,
+      "ok": 56,
+      "fail": 0,
+      "successPct": 100
+    },
+    "product": {
+      "n": 56,
+      "avg": 809,
+      "p90": 1649,
+      "p95": 1870,
+      "p99": 2337,
+      "max": 2337,
+      "ok": 56,
+      "fail": 0,
+      "successPct": 100
+    }
+  },
+  "funnel": {
+    "productSelections": 56,
+    "addToCart": 0,
+    "checkouts": 0,
+    "orders": 0
+  },
+  "journeyType": "shopping",
+  "checks": [
+    {
+      "name": "Shopping journey success rate",
+      "value": "100%",
+      "threshold": ">= 95%",
+      "status": "pass"
+    },
+    {
+      "name": "Homepage load P95",
+      "value": "2094 ms",
+      "threshold": "< 5000 ms",
+      "status": "pass"
+    },
+    {
+      "name": "Product detail load P95",
+      "value": "1870 ms",
+      "threshold": "< 5000 ms",
+      "status": "pass"
+    },
+    {
+      "name": "Browser crashes",
+      "value": 0,
+      "threshold": "<= 0",
+      "status": "pass"
+    },
+    {
+      "name": "Timeouts",
+      "value": 0,
+      "threshold": "<= 0",
+      "status": "pass"
+    },
+    {
+      "name": "HTTP request error rate",
+      "value": "0%",
+      "threshold": "<= 5%",
+      "status": "pass"
+    }
+  ],
+  "errorSummary": [],
+  "errors": [],
+  "findings": [
+    "Slowest step by P95: Homepage load (2094 ms)."
+  ],
+  "series": [
+    {
+      "t": 1795866772682,
+      "active": 1,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 25.3,
+      "memPct": 81.2,
+      "rps": 141.5
+    },
+    {
+      "t": 1795866774691,
+      "active": 1,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": 1056,
+      "avgLoginMs": null,
+      "cpuPct": 34.9,
+      "memPct": 83.6,
+      "rps": 75.2
+    },
+    {
+      "t": 1795866776713,
+      "active": 1,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 22.4,
+      "memPct": 83.9,
+      "rps": 0.5
+    },
+    {
+      "t": 1795866778722,
+      "active": 1,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 17.8,
+      "memPct": 84.1,
+      "rps": 0
+    },
+    {
+      "t": 1795866780744,
+      "active": 1,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 23.7,
+      "memPct": 84.4,
+      "rps": 0.5
+    },
+    {
+      "t": 1795866782768,
+      "active": 2,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": 244,
+      "avgLoginMs": null,
+      "cpuPct": 16.9,
+      "memPct": 84.5,
+      "rps": 197.6
+    },
+    {
+      "t": 1795866784791,
+      "active": 2,
+      "successful": 2,
+      "failed": 0,
+      "avgPageLoadMs": 651,
+      "avgLoginMs": 7146,
+      "cpuPct": 75.6,
+      "memPct": 83.4,
+      "rps": 196.7
+    },
+    {
+      "t": 1795866786800,
+      "active": 2,
+      "successful": 2,
+      "failed": 0,
+      "avgPageLoadMs": 722,
+      "avgLoginMs": null,
+      "cpuPct": 27.1,
+      "memPct": 83.4,
+      "rps": 255.8
+    },
+    {
+      "t": 1795866788821,
+      "active": 2,
+      "successful": 4,
+      "failed": 0,
+      "avgPageLoadMs": 442,
+      "avgLoginMs": 2495,
+      "cpuPct": 47.7,
+      "memPct": 81.2,
+      "rps": 163.3
+    },
+    {
+      "t": 1795866790850,
+      "active": 2,
+      "successful": 4,
+      "failed": 0,
+      "avgPageLoadMs": 1862,
+      "avgLoginMs": null,
+      "cpuPct": 18.2,
+      "memPct": 82.4,
+      "rps": 222.8
+    },
+    {
+      "t": 1795866792862,
+      "active": 3,
+      "successful": 6,
+      "failed": 0,
+      "avgPageLoadMs": 470,
+      "avgLoginMs": 3379,
+      "cpuPct": 44.4,
+      "memPct": 84.5,
+      "rps": 264.4
+    },
+    {
+      "t": 1795866794876,
+      "active": 3,
+      "successful": 7,
+      "failed": 0,
+      "avgPageLoadMs": 1056,
+      "avgLoginMs": 2884,
+      "cpuPct": 41.3,
+      "memPct": 83.5,
+      "rps": 309.8
+    },
+    {
+      "t": 1795866796904,
+      "active": 3,
+      "successful": 9,
+      "failed": 0,
+      "avgPageLoadMs": 487,
+      "avgLoginMs": 3224,
+      "cpuPct": 41.8,
+      "memPct": 82.9,
+      "rps": 330.4
+    },
+    {
+      "t": 1795866798913,
+      "active": 3,
+      "successful": 10,
+      "failed": 0,
+      "avgPageLoadMs": 657,
+      "avgLoginMs": 2724,
+      "cpuPct": 38.2,
+      "memPct": 80.9,
+      "rps": 298.2
+    },
+    {
+      "t": 1795866800939,
+      "active": 3,
+      "successful": 12,
+      "failed": 0,
+      "avgPageLoadMs": 368,
+      "avgLoginMs": 2611,
+      "cpuPct": 44.9,
+      "memPct": 80.9,
+      "rps": 399.3
+    },
+    {
+      "t": 1795866802960,
+      "active": 3,
+      "successful": 13,
+      "failed": 0,
+      "avgPageLoadMs": 439,
+      "avgLoginMs": 1754,
+      "cpuPct": 40.9,
+      "memPct": 81,
+      "rps": 425
+    },
+    {
+      "t": 1795866804978,
+      "active": 3,
+      "successful": 15,
+      "failed": 0,
+      "avgPageLoadMs": 908,
+      "avgLoginMs": 2737,
+      "cpuPct": 46.8,
+      "memPct": 80.4,
+      "rps": 182.4
+    },
+    {
+      "t": 1795866806998,
+      "active": 3,
+      "successful": 16,
+      "failed": 0,
+      "avgPageLoadMs": 1872,
+      "avgLoginMs": 3879,
+      "cpuPct": 20.9,
+      "memPct": 81.7,
+      "rps": 134.7
+    },
+    {
+      "t": 1795866809017,
+      "active": 3,
+      "successful": 17,
+      "failed": 0,
+      "avgPageLoadMs": 909,
+      "avgLoginMs": 3757,
+      "cpuPct": 31.9,
+      "memPct": 82,
+      "rps": 330.9
+    },
+    {
+      "t": 1795866811033,
+      "active": 3,
+      "successful": 18,
+      "failed": 0,
+      "avgPageLoadMs": 727,
+      "avgLoginMs": 4934,
+      "cpuPct": 27.2,
+      "memPct": 80.2,
+      "rps": 323.4
+    },
+    {
+      "t": 1795866813042,
+      "active": 3,
+      "successful": 20,
+      "failed": 0,
+      "avgPageLoadMs": 791,
+      "avgLoginMs": 3366,
+      "cpuPct": 31.7,
+      "memPct": 80.2,
+      "rps": 203.6
+    },
+    {
+      "t": 1795866815052,
+      "active": 3,
+      "successful": 22,
+      "failed": 0,
+      "avgPageLoadMs": 901,
+      "avgLoginMs": 2791,
+      "cpuPct": 22.6,
+      "memPct": 80.1,
+      "rps": 399
+    },
+    {
+      "t": 1795866817058,
+      "active": 3,
+      "successful": 23,
+      "failed": 0,
+      "avgPageLoadMs": 492,
+      "avgLoginMs": 2239,
+      "cpuPct": 33.1,
+      "memPct": 81.6,
+      "rps": 354.4
+    },
+    {
+      "t": 1795866819075,
+      "active": 3,
+      "successful": 24,
+      "failed": 0,
+      "avgPageLoadMs": 621,
+      "avgLoginMs": 2086,
+      "cpuPct": 24.4,
+      "memPct": 81.7,
+      "rps": 203.3
+    },
+    {
+      "t": 1795866821087,
+      "active": 3,
+      "successful": 24,
+      "failed": 0,
+      "avgPageLoadMs": 603,
+      "avgLoginMs": null,
+      "cpuPct": 24.2,
+      "memPct": 82.2,
+      "rps": 163
+    },
+    {
+      "t": 1795866823103,
+      "active": 3,
+      "successful": 24,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 14.2,
+      "memPct": 82.3,
+      "rps": 71.4
+    },
+    {
+      "t": 1795866825143,
+      "active": 3,
+      "successful": 25,
+      "failed": 0,
+      "avgPageLoadMs": 265,
+      "avgLoginMs": 11319,
+      "cpuPct": 17.8,
+      "memPct": 82.7,
+      "rps": 118.6
+    },
+    {
+      "t": 1795866827172,
+      "active": 3,
+      "successful": 26,
+      "failed": 0,
+      "avgPageLoadMs": 350,
+      "avgLoginMs": 1506,
+      "cpuPct": 12.3,
+      "memPct": 81.6,
+      "rps": 204
+    },
+    {
+      "t": 1795866829198,
+      "active": 3,
+      "successful": 27,
+      "failed": 0,
+      "avgPageLoadMs": 280,
+      "avgLoginMs": 10215,
+      "cpuPct": 26.2,
+      "memPct": 81.9,
+      "rps": 456.6
+    },
+    {
+      "t": 1795866831218,
+      "active": 3,
+      "successful": 29,
+      "failed": 0,
+      "avgPageLoadMs": 418,
+      "avgLoginMs": 6412,
+      "cpuPct": 53,
+      "memPct": 80.8,
+      "rps": 317.8
+    },
+    {
+      "t": 1795866833240,
+      "active": 3,
+      "successful": 30,
+      "failed": 0,
+      "avgPageLoadMs": 547,
+      "avgLoginMs": 2444,
+      "cpuPct": 33,
+      "memPct": 79.9,
+      "rps": 471.8
+    },
+    {
+      "t": 1795866835253,
+      "active": 3,
+      "successful": 33,
+      "failed": 0,
+      "avgPageLoadMs": 567,
+      "avgLoginMs": 2224,
+      "cpuPct": 41.4,
+      "memPct": 79.7,
+      "rps": 312.5
+    },
+    {
+      "t": 1795866837268,
+      "active": 3,
+      "successful": 36,
+      "failed": 0,
+      "avgPageLoadMs": 428,
+      "avgLoginMs": 2333,
+      "cpuPct": 55.8,
+      "memPct": 82.4,
+      "rps": 466.5
+    },
+    {
+      "t": 1795866839285,
+      "active": 3,
+      "successful": 36,
+      "failed": 0,
+      "avgPageLoadMs": 1027,
+      "avgLoginMs": null,
+      "cpuPct": 49.7,
+      "memPct": 79.6,
+      "rps": 251.9
+    },
+    {
+      "t": 1795866841298,
+      "active": 3,
+      "successful": 38,
+      "failed": 0,
+      "avgPageLoadMs": 526,
+      "avgLoginMs": 2373,
+      "cpuPct": 35.9,
+      "memPct": 83.2,
+      "rps": 300
+    },
+    {
+      "t": 1795866843310,
+      "active": 3,
+      "successful": 39,
+      "failed": 0,
+      "avgPageLoadMs": 616,
+      "avgLoginMs": 3338,
+      "cpuPct": 28.1,
+      "memPct": 81,
+      "rps": 410
+    },
+    {
+      "t": 1795866845334,
+      "active": 3,
+      "successful": 42,
+      "failed": 0,
+      "avgPageLoadMs": 482,
+      "avgLoginMs": 2343,
+      "cpuPct": 39.7,
+      "memPct": 82.2,
+      "rps": 359.7
+    },
+    {
+      "t": 1795866847350,
+      "active": 3,
+      "successful": 44,
+      "failed": 0,
+      "avgPageLoadMs": 451,
+      "avgLoginMs": 2147,
+      "cpuPct": 38.8,
+      "memPct": 81.3,
+      "rps": 404.3
+    },
+    {
+      "t": 1795866849358,
+      "active": 3,
+      "successful": 44,
+      "failed": 0,
+      "avgPageLoadMs": 839,
+      "avgLoginMs": null,
+      "cpuPct": 42,
+      "memPct": 80.4,
+      "rps": 260.5
+    },
+    {
+      "t": 1795866851379,
+      "active": 3,
+      "successful": 47,
+      "failed": 0,
+      "avgPageLoadMs": 707,
+      "avgLoginMs": 3360,
+      "cpuPct": 30.8,
+      "memPct": 80.9,
+      "rps": 371.6
+    },
+    {
+      "t": 1795866853404,
+      "active": 3,
+      "successful": 47,
+      "failed": 0,
+      "avgPageLoadMs": 458,
+      "avgLoginMs": null,
+      "cpuPct": 34.2,
+      "memPct": 79.9,
+      "rps": 284.4
+    },
+    {
+      "t": 1795866855423,
+      "active": 3,
+      "successful": 49,
+      "failed": 0,
+      "avgPageLoadMs": 895,
+      "avgLoginMs": 2983,
+      "cpuPct": 40.2,
+      "memPct": 81.6,
+      "rps": 302.6
+    },
+    {
+      "t": 1795866857450,
+      "active": 3,
+      "successful": 50,
+      "failed": 0,
+      "avgPageLoadMs": 775,
+      "avgLoginMs": 3552,
+      "cpuPct": 24.4,
+      "memPct": 80.3,
+      "rps": 321.2
+    },
+    {
+      "t": 1795866859475,
+      "active": 3,
+      "successful": 53,
+      "failed": 0,
+      "avgPageLoadMs": 710,
+      "avgLoginMs": 2889,
+      "cpuPct": 32.3,
+      "memPct": 82.8,
+      "rps": 289.4
+    },
+    {
+      "t": 1795866861496,
+      "active": 3,
+      "successful": 53,
+      "failed": 0,
+      "avgPageLoadMs": 836,
+      "avgLoginMs": null,
+      "cpuPct": 30.8,
+      "memPct": 79.7,
+      "rps": 329
+    },
+    {
+      "t": 1795866863523,
+      "active": 0,
+      "successful": 56,
+      "failed": 0,
+      "avgPageLoadMs": 709,
+      "avgLoginMs": 3253,
+      "cpuPct": 43.9,
+      "memPct": 83.1,
+      "rps": 285.6
+    }
+  ]
+}

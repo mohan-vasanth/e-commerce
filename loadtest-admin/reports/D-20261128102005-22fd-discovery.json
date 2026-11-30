@@ -1,0 +1,2082 @@
+{
+  "targetUrl": "https://pp.asuremart.com",
+  "startedAt": "2026-11-28T10:20:05.424Z",
+  "options": {
+    "targetUrl": "https://pp.asuremart.com",
+    "maxCategories": 8,
+    "maxProducts": 4,
+    "maxPages": 60,
+    "pageDelayMs": 800,
+    "inspectCart": false,
+    "cartMutations": false,
+    "inspectCheckout": false,
+    "headed": false,
+    "authMode": "none",
+    "login": {},
+    "timeoutMs": 30000
+  },
+  "pagesVisited": 13,
+  "sections": [
+    {
+      "name": "homepage",
+      "status": "inspected",
+      "reason": ""
+    },
+    {
+      "name": "navigation & search",
+      "status": "inspected",
+      "reason": ""
+    },
+    {
+      "name": "categories & listings",
+      "status": "inspected",
+      "reason": "8 of 100 categories inspected (limit 8); 1 empty; 0 failed; remaining categories NOT inspected (raise limit)"
+    },
+    {
+      "name": "product details",
+      "status": "inspected",
+      "reason": "4 of 4 product pages inspected"
+    },
+    {
+      "name": "cart",
+      "status": "not-inspected",
+      "reason": "Cart inspection not enabled by the admin (it adds one test product to the test session cart)"
+    },
+    {
+      "name": "checkout",
+      "status": "not-inspected",
+      "reason": "Requires cart inspection to be enabled"
+    },
+    {
+      "name": "authentication",
+      "status": "not-inspected",
+      "reason": "Whether the cart needs sign-in is only detectable by attempting add-to-cart (enable cart inspection)"
+    },
+    {
+      "name": "order confirmation",
+      "status": "not-inspected",
+      "reason": "Cannot be inspected without placing an order, which discovery never does. Provide the confirmation selector from your sandbox or a manual order."
+    }
+  ],
+  "homepage": {
+    "title": "Asuremart: hardware for every business in India",
+    "navigation": [
+      {
+        "text": "",
+        "href": "/"
+      },
+      {
+        "text": "Sign in",
+        "href": "/account/sign-in?next=/"
+      },
+      {
+        "text": "Cart",
+        "href": "/cart"
+      },
+      {
+        "text": "Plastics",
+        "href": "/c/cat_06gr2azae1tzz73856715qqas0/plastic-raw-materials"
+      },
+      {
+        "text": "Seller console",
+        "href": "https://pp-vendor.asuremart.com"
+      },
+      {
+        "text": "Bulk orders",
+        "href": "https://wa.me/919361202992?text=Hi%20AsureMart%2C%20I%20would%20like%20to%20place%20a%20bulk%20order."
+      },
+      {
+        "text": "View all",
+        "href": "/search?in_stock=true&min_off=20&sort=newest"
+      },
+      {
+        "text": "",
+        "href": "/search?type=cat_06gr2b1bc1we9b8wcpvry2gkn8%2Ccat_06gr2b1dwdxqz0sjwgrg89nr7m%2Ccat_06gr2b1e5nzev49pf7p58n9zr8%2Ccat_06gr2b1eqdsdv6j9f3rjymjmq4%2Ccat_06gr2b1ex1vhq5wg735t6dp4x8%2Ccat_06gr2b1fs5t09dtqrqcxvf1jww%2Ccat_06gr2b1fwhved6y64ahkgq05w0%2Ccat_06gr2b1fzxvzzdmc0f91k7e6t4%2Ccat_06gr2b1g6srj3acykgrscezy70%2Ccat_06gr2b1p1xr630f26ptyn1xx58%2Ccat_06gr2b1pd1rg10q7fjcb0gr5s0%2Ccat_06gr2b1pn9zkq0t1syfv095ehr%2Ccat_06gr2b1qanymn1e789r3j1q23m%2Ccat_06gr2b1scsx6qd508e6gtgae58%2Ccat_06gr2b1sh5rak4184pn6qtph6w%2Ccat_06gr2b1sq9wjxey2ww02ygtrs4%2Ccat_06gr2b1t5hswsbw8bhwm9zt5sw%2Ccat_06gr2b1t95ymnbae2zhkjxnjj4%2Ccat_06gr2b1tdhvg75nbh5ftxgsrw0%2Ccat_06gr2b1th5z6zfpb85jx6zzxsw%2Ccat_06gr2b1tndx8vbabtwpbnx8t08%2Ccat_06gr2b1ts5smv39nj37rd2w14r%2Ccat_06gr2b1v81z0s4kb8c467mdfjc"
+      },
+      {
+        "text": "",
+        "href": "/search?type=cat_06gr2b1w6szjv16nfnetvbwnd4%2Ccat_06gr2b1yfsyjx65h0p2bte02j4%2Ccat_06gr2b1zghy9b560ym31a5g508%2Ccat_06gr2b1zm5wzzb4fn8bhy8fapw%2Ccat_06gr2b204dvqn939sahx6h94pr%2Ccat_06gr2b23jsttx3nykp9ng7xztw%2Ccat_06gr2b26mdxw1fxzg56jc2ytqg%2Ccat_06gr2b2bknshb0xnn3nyqqrang%2Ccat_06gr2b2bq5swz8kqd59ps12gd0%2Ccat_06gr2b2ebsyyv0jnfa1a4a57ng%2Ccat_06gr2b2m6swgkaytbeks0cymm8%2Ccat_06gr2b2nbhtxh0nr2tnqfjd8am%2Ccat_06gr2b2ns5r0ffqvah3qx47h7m%2Ccat_06gr2b2pn9zjd2w92kjqzbbvhc%2Ccat_06gr2b2w9drfzen2yffhegngh0%2Ccat_06gr2b2wzstczdvbhnv16jqc30%2Ccat_06gr2b2xr1tvh037nvz9cpskpc%2Ccat_06gr2b2xtxwexc63egcxbxr86r"
+      },
+      {
+        "text": "",
+        "href": "/search?type=cat_06gr2b3ms1vr7eg5m4cmxdy12g%2Ccat_06gr2b3mvnzddd789g9vmnspmr%2Ccat_06gr2b3my5v5x70hq70w7sekyc%2Ccat_06gr2b3n0hz5dfs1j4g5hxq6xc%2Ccat_06gr2b3n31v51759gac2vkpyg8%2Ccat_06gr2b3n55r5fa7r0gphm3sk5c%2Ccat_06gr2b3ne5rr943tm7nn251dn4%2Ccat_06gr2b3p55rkh14wktbk46ze7g%2Ccat_06gr2b3p81vjb50s434k88b0ar%2Ccat_06gr2b3pa1vvz43rfmdvvffq0r%2Ccat_06gr2b3pc1w6sd1ctkc3kdbb68%2Ccat_06gr2b3pedym5d8qrjx95jgxmm%2Ccat_06gr2b3pgnvds6y0bhzhb9z428%2Ccat_06gr2b3phdxk3cyrr8fbqzwk14%2Ccat_06gr2b3pknw8bebfv79ve7rmac%2Ccat_06gr2b3pnnwa70b89dedgsc1kr"
+      },
+      {
+        "text": "",
+        "href": "/search?type=cat_06gr2b3ncht03cn90khqhgy3p0%2Ccat_06gr2b3ng5zkx76s0387fjak1c%2Ccat_06gr2b3nhszeq7gxhz7vnfyk0r%2Ccat_06gr2b3nm5x753d4496h52p7v8%2Ccat_06gr2b3nx1v9k79tfp2j7gyv3c%2Ccat_06gr2b3p21y912ng2ax6sp5xbc%2Ccat_06gr2b3pr9y2ne64q4j3dj3b28%2Ccat_06gr2b3pv5xkh53pwggbb320ng%2Ccat_06gr2b3py9zak6vdpsx7az6rrm"
+      },
+      {
+        "text": "",
+        "href": "/search?type=cat_06gr2azaj9vxb7nnjyaym9312m%2Ccat_06gr2azamxwwd6fvqdxp73nt5g%2Ccat_06gr2azarxxz33edg17szr4s4m%2Ccat_06gr2azaw9tsv91pm9br8qkrtg%2Ccat_06gr2azb35yv58pc5p9jh29yq8%2Ccat_06gr2azb65rg184zx139eef6fw%2Ccat_06gr2azb9dyt19zhwx20b18grg%2Ccat_06gr2azbcxr3k4k5kxs906crvw%2Ccat_06gr2azbkxsxkbp9g1889f0d9w%2Ccat_06gr2azbpxym3cfy2h3ffe4xtw%2Ccat_06gr2azbt9w5h7pbwhny82r73g%2Ccat_06gr2azbwhv1vennd42k8a2rwm%2Ccat_06gr2azbznsjnb9at2gr1yc5q8%2Ccat_06gr2azc2xwpsawap6409xebs4%2Ccat_06gr2azc69rq77gc2cbj3se1jg%2Ccat_06gr2azc9nwgk4gjrw7yz7vjbr%2Ccat_06gr2azcchscsdrq3bzs40q5e4%2Ccat_06gr2azcfhsz9edz7z87np5vzr%2Ccat_06gr2azcjhvex1dtf8p3f496t4%2Ccat_06gr2azcp5ras10hfn15660d58%2Ccat_06gr2azcr5rrz914s4btstzycm%2Ccat_06gr2azcvxtcxczf0qzs0hfkag%2Ccat_06gr2azczdxxvdwf57qbr70nsg%2Ccat_06gr2azd2nwrf31qr0r20frr1r%2Ccat_06gr2azd5xxxs4t56frdf1avwg%2Ccat_06gr2azdgnzbnehwrhzrpwjm9c%2Ccat_06gr2azes1rzx1z78a67f5jpc8%2Ccat_06gr2azgt5t4sec04q44t6wddr%2Ccat_06gr2azhqnzhq4gqnmcx68eehc%2Ccat_06gr2azjxhy8kdegqmfrk6633w%2Ccat_06gr2azk0sw6na9p5asgmef7e8"
+      },
+      {
+        "text": "",
+        "href": "/search?type=cat_06gr2b3mgnr732p66kj40809p4%2Ccat_06gr2b3mkhvjh9x9j1m2ytnmv0%2Ccat_06gr2b3mp5yxb6qa3dfj8phfec%2Ccat_06gr2b3qy9yn133013wnn14e6m%2Ccat_06gr2b3r0hzjq1q31pkcse1qr0"
+      },
+      {
+        "text": "Commercial Kitchen & Food Processing",
+        "href": "/c/cat_06gr2azaddxpd8v67kefmk55dw/commercial-kitchen-food-processing"
+      },
+      {
+        "text": "Hardware",
+        "href": "/c/cat_06gr2aza6nypn4saf2dfradynw/hardware"
+      },
+      {
+        "text": "Industrial Machinery & Equipment",
+        "href": "/c/cat_06gr2azadsw2q1d16y0m3hrz1w/industrial-machinery-equipment"
+      },
+      {
+        "text": "Agricultural Tools",
+        "href": "/c/cat_06gr2azaa1rr5c01z7xkfdcf9w/agricultural-tools"
+      },
+      {
+        "text": "Electrical",
+        "href": "/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical"
+      },
+      {
+        "text": "Plumbing",
+        "href": "/c/cat_06gr2aza8xxmk3nayg4gqt578r/plumbing"
+      },
+      {
+        "text": "Home & Kitchen",
+        "href": "/c/cat_06gr2azae1x4v3gbyqj376xpmm/home-kitchen"
+      },
+      {
+        "text": "Weighing Scales",
+        "href": "/c/cat_06gr2azae9tv370ws1pea7sdjw/weighing-scales"
+      },
+      {
+        "text": "Browse every category",
+        "href": "/#catalogue"
+      },
+      {
+        "text": "Track an order",
+        "href": "/account/orders"
+      },
+      {
+        "text": "Saved addresses",
+        "href": "/account/addresses"
+      },
+      {
+        "text": "Favourites",
+        "href": "/account/favourites"
+      },
+      {
+        "text": "Sign in",
+        "href": "/account/sign-in"
+      },
+      {
+        "text": "Search products",
+        "href": "/search"
+      },
+      {
+        "text": "Seller types",
+        "href": "/help/seller-types"
+      },
+      {
+        "text": "Contact us",
+        "href": "/contact"
+      },
+      {
+        "text": "Returns and refunds",
+        "href": "/returns"
+      },
+      {
+        "text": "Shipping and delivery",
+        "href": "/shipping"
+      },
+      {
+        "text": "Terms and conditions",
+        "href": "/terms"
+      },
+      {
+        "text": "Privacy policy",
+        "href": "/privacy"
+      }
+    ],
+    "sections": [
+      "Built for every industry",
+      "Mega Discount Mela",
+      "What do you want to make?",
+      "Start your own business",
+      "SHOP",
+      "YOUR ACCOUNT",
+      "SELL ON ASUREMART",
+      "HELP"
+    ],
+    "buttons": [
+      "Departments",
+      "Ctrl K : Search the store",
+      "Search with a photo",
+      "Search",
+      "Deliver to Lalgudi (approx.) Add pincode",
+      "Choose sellers",
+      "Electrical",
+      "Hardware",
+      "Plumbing",
+      "Farm Tools",
+      "Auto Parts",
+      "Kitchen & Food",
+      "Packaging",
+      "Machinery",
+      "Home & Kitchen",
+      "Fitness",
+      "Lighting",
+      "Scales",
+      "Pest Control",
+      "English",
+      "Theme: System",
+      "Save Earth auger 102mm hole diameter to ",
+      "Save 2 Feet Gree Surface Protection Film",
+      "Save UAT 750W Mixer Grinder to favourite",
+      "Save air compressor to favourites"
+    ],
+    "searchFields": [
+      "All Electrical Hardware Plumbing Agricultural Tools Auto Spare Parts Commercial Kitchen & Food Processing Packaging Machinery Industrial Machinery & Equipment Plastic Raw Materials Home & Kitchen Fitness Equipment Decorative & Outdoor Lighting Weighing Scales Hygiene & Pest Control Equipment Search products Ctrl K : Search the store Search"
+    ],
+    "productLinksVisible": 248,
+    "productPattern": "/p/",
+    "categoryPattern": "/c/"
+  },
+  "categories": [
+    {
+      "name": "Plastic Raw Materials",
+      "url": "https://pp.asuremart.com/c/cat_06gr2azae1tzz73856715qqas0/plastic-raw-materials",
+      "products": 0,
+      "empty": true,
+      "pagination": false,
+      "sampleProducts": []
+    },
+    {
+      "name": "Electrical",
+      "url": "https://pp.asuremart.com/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical",
+      "products": 26,
+      "empty": false,
+      "pagination": true,
+      "sampleProducts": [
+        "Junction Box (opens in a new tab)",
+        "See sellers : Junction Box (opens in a new tab)",
+        "1 HP Single Phase TEFC Motor (opens in a new tab)"
+      ]
+    },
+    {
+      "name": "Hardware",
+      "url": "https://pp.asuremart.com/c/cat_06gr2aza6nypn4saf2dfradynw/hardware",
+      "products": 24,
+      "empty": false,
+      "pagination": true,
+      "sampleProducts": [
+        "Tool set tightners (opens in a new tab)",
+        "Impact Wrench – AP-3000 (opens in a new tab)",
+        "Mild Steel (MS) Nut Bolt With Washer , Nut Shape: Hex (opens in a new tab)"
+      ]
+    },
+    {
+      "name": "Plumbing",
+      "url": "https://pp.asuremart.com/c/cat_06gr2aza8xxmk3nayg4gqt578r/plumbing",
+      "products": 25,
+      "empty": false,
+      "pagination": true,
+      "sampleProducts": [
+        "Romet Premium Crystal Pillar Tap ( Wash Basin Tap ) (opens in a new tab)",
+        "Plastic Shower Head (opens in a new tab)",
+        "Romet Two Way Short Body Premium White (opens in a new tab)"
+      ]
+    },
+    {
+      "name": "Agricultural Tools",
+      "url": "https://pp.asuremart.com/c/cat_06gr2azaa1rr5c01z7xkfdcf9w/agricultural-tools",
+      "products": 25,
+      "empty": false,
+      "pagination": true,
+      "sampleProducts": [
+        "Gas-Fired U-Trough Stainless Steel Boiling / Cooking Tank (opens in a new tab)",
+        "5 HP Centrifugal Agriculture Mono Block Pump (opens in a new tab)",
+        "SKYDROID T12 2.4GHz 12CH Remote Control With Camera (opens in a new tab)"
+      ]
+    },
+    {
+      "name": "Auto Spare Parts",
+      "url": "https://pp.asuremart.com/c/cat_06gr2azaasvzn2asxj8ezcfcjg/auto-spare-parts",
+      "products": 24,
+      "empty": false,
+      "pagination": true,
+      "sampleProducts": [
+        "Hobbywing Xrotor X8 CCW Brushless Motor 100KV and ESC Combo Original (opens in a new tab)",
+        "WiFi Token Display (opens in a new tab)",
+        "Uno polyester filler (opens in a new tab)"
+      ]
+    },
+    {
+      "name": "Commercial Kitchen & Food Processing",
+      "url": "https://pp.asuremart.com/c/cat_06gr2azaddxpd8v67kefmk55dw/commercial-kitchen-food-processing",
+      "products": 24,
+      "empty": false,
+      "pagination": true,
+      "sampleProducts": [
+        "Potato Peeler-10KG (opens in a new tab)",
+        "Coffee Roasting Machine (opens in a new tab)",
+        "Drum Type Roasting Machine (opens in a new tab)"
+      ]
+    },
+    {
+      "name": "Packaging Machinery",
+      "url": "https://pp.asuremart.com/c/cat_06gr2azadsswxdqmy9e2e1em28/packaging-machinery?type=cat_06gr2b3mkhvjh9x9j1m2ytnmv0",
+      "products": 14,
+      "empty": false,
+      "pagination": false,
+      "sampleProducts": [
+        "Continuous Band Sealing Machine (Horizontal Type) (opens in a new tab)",
+        "Hand Operated – Plastic Bag Sealing Machine (opens in a new tab)",
+        "External Vacuum Packing Machine (opens in a new tab)"
+      ]
+    }
+  ],
+  "products": [
+    {
+      "name": "Junction Box",
+      "price": "₹12.25",
+      "path": "/p/prd_06gvdkdht5w53d0vres150jy0m/junction-box",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkdht5w53d0vres150jy0m/junction-box",
+      "category": "Electrical",
+      "detail": {
+        "name": "Junction Box",
+        "price": "₹12.25",
+        "variants": [
+          {
+            "kind": "radio",
+            "label": "group",
+            "options": [
+              "25 mm ₹13",
+              "19 mm ₹12.25"
+            ]
+          }
+        ],
+        "quantity": {
+          "value": "10",
+          "min": null,
+          "max": null
+        },
+        "addToCart": {
+          "text": "Add to cart , Junction Box",
+          "disabled": false
+        },
+        "buyNow": true,
+        "stock": "In stock"
+      }
+    },
+    {
+      "name": "See sellers : Junction Box (opens in a new tab)",
+      "price": "₹12.25",
+      "path": "/p/prd_06gvdkdht5w53d0vres150jy0m/junction-box?variant=var_06gvdkdhtntw3arq25ttkx58vr",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkdht5w53d0vres150jy0m/junction-box?variant=var_06gvdkdhtntw3arq25ttkx58vr",
+      "category": "Electrical"
+    },
+    {
+      "name": "1 HP Single Phase TEFC Motor (opens in a new tab)",
+      "price": "₹6,000",
+      "path": "/p/prd_06gvdke1pnw3zacp4z0t9cfbj0/1-hp-single-phase-tefc-motor",
+      "url": "https://pp.asuremart.com/p/prd_06gvdke1pnw3zacp4z0t9cfbj0/1-hp-single-phase-tefc-motor",
+      "category": "Electrical"
+    },
+    {
+      "name": "0.5 HP Single Phase Foot Mounted Motor (opens in a new tab)",
+      "price": "₹3,900",
+      "path": "/p/prd_06gvdke28xxekfmv2tf4fnmrzr/0-5-hp-single-phase-foot-mounted-motor",
+      "url": "https://pp.asuremart.com/p/prd_06gvdke28xxekfmv2tf4fnmrzr/0-5-hp-single-phase-foot-mounted-motor",
+      "category": "Electrical"
+    },
+    {
+      "name": "Change Over Panel (opens in a new tab)",
+      "price": "₹3,900",
+      "path": "/p/prd_06gvdkkj2nx9b1swn1ywhva7mm/change-over-panel",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkkj2nx9b1swn1ywhva7mm/change-over-panel",
+      "category": "Electrical"
+    },
+    {
+      "name": "Rimless Panel Light - 9W (opens in a new tab)",
+      "price": "₹254",
+      "path": "/p/prd_06gvdkspx5ve5b4d69qhawntnc/rimless-panel-light-9w",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkspx5ve5b4d69qhawntnc/rimless-panel-light-9w",
+      "category": "Electrical"
+    },
+    {
+      "name": "Tub Lights - 42W (opens in a new tab)",
+      "price": "₹356",
+      "path": "/p/prd_06gvdksq55v0h2wrvc03hkt33m/tub-lights-42w",
+      "url": "https://pp.asuremart.com/p/prd_06gvdksq55v0h2wrvc03hkt33m/tub-lights-42w",
+      "category": "Electrical"
+    },
+    {
+      "name": "LED Bulb - 0.5 W (opens in a new tab)",
+      "price": "₹23",
+      "path": "/p/prd_06gvdksnydxgk11hd416jc3gsc/led-bulb-0-5-w",
+      "url": "https://pp.asuremart.com/p/prd_06gvdksnydxgk11hd416jc3gsc/led-bulb-0-5-w",
+      "category": "Electrical"
+    },
+    {
+      "name": "Four-Way PVC Electrical Junction Box (opens in a new tab)",
+      "price": "₹27",
+      "path": "/p/prd_06gvdktcmxrv92pggbsygxmt3r/four-way-pvc-electrical-junction-box",
+      "url": "https://pp.asuremart.com/p/prd_06gvdktcmxrv92pggbsygxmt3r/four-way-pvc-electrical-junction-box",
+      "category": "Electrical"
+    },
+    {
+      "name": "Round PVC Electrical Junction Box (opens in a new tab)",
+      "price": "₹65",
+      "path": "/p/prd_06gvdktcgnyp13yp8rhpak8s4m/round-pvc-electrical-junction-box",
+      "url": "https://pp.asuremart.com/p/prd_06gvdktcgnyp13yp8rhpak8s4m/round-pvc-electrical-junction-box",
+      "category": "Electrical"
+    },
+    {
+      "name": "Eveready LED Batten 20W (opens in a new tab)",
+      "price": "₹110",
+      "path": "/p/prd_06gvdktcc9tg78tfyqeg6rzyjm/eveready-led-batten-20w",
+      "url": "https://pp.asuremart.com/p/prd_06gvdktcc9tg78tfyqeg6rzyjm/eveready-led-batten-20w",
+      "category": "Electrical"
+    },
+    {
+      "name": "Surface Round Panels-18W (opens in a new tab)",
+      "price": "₹620",
+      "path": "/p/prd_06gvdkfqyxzbzcam9fxjthhkdm/surface-round-panels-18w",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkfqyxzbzcam9fxjthhkdm/surface-round-panels-18w",
+      "category": "Electrical"
+    },
+    {
+      "name": "Led Tube Light Special Series (opens in a new tab)",
+      "price": "₹900",
+      "path": "/p/prd_06gvdkfqk5ssd831a5hf6sh9fw/led-tube-light-special-series",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkfqk5ssd831a5hf6sh9fw/led-tube-light-special-series",
+      "category": "Electrical"
+    },
+    {
+      "name": "Switches (opens in a new tab)",
+      "price": "₹25",
+      "path": "/p/prd_06gvdkq5hstjs8z7ksgt3fr3bm/switches",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkq5hstjs8z7ksgt3fr3bm/switches",
+      "category": "Electrical"
+    },
+    {
+      "name": "5W - LED Spot Light (opens in a new tab)",
+      "price": "₹120",
+      "path": "/p/prd_06gvdkhh49stx5g7tcwfrf0ag0/5w-led-spot-light",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkhh49stx5g7tcwfrf0ag0/5w-led-spot-light",
+      "category": "Electrical"
+    },
+    {
+      "name": "Earthing Ground Clamp (opens in a new tab)",
+      "price": "₹8",
+      "path": "/p/prd_06gvdkdgsds6z3rnpx0wbdfgv4/earthing-ground-clamp",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkdgsds6z3rnpx0wbdfgv4/earthing-ground-clamp",
+      "category": "Electrical"
+    },
+    {
+      "name": "See sellers : Earthing Ground Clamp (opens in a new tab)",
+      "price": "₹8",
+      "path": "/p/prd_06gvdkdgsds6z3rnpx0wbdfgv4/earthing-ground-clamp?variant=var_06gvdkdgsstj991xwcgvn21k1r",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkdgsds6z3rnpx0wbdfgv4/earthing-ground-clamp?variant=var_06gvdkdgsstj991xwcgvn21k1r",
+      "category": "Electrical"
+    },
+    {
+      "name": "Vegetable Trolley Perforated - Triple (opens in a new tab)",
+      "price": "₹1,050",
+      "path": "/p/prd_06gvdktxthyjv7zpg2d39gge04/vegetable-trolley-perforated-triple",
+      "url": "https://pp.asuremart.com/p/prd_06gvdktxthyjv7zpg2d39gge04/vegetable-trolley-perforated-triple",
+      "category": "Electrical"
+    },
+    {
+      "name": "6.0 Sqmm House Wiring Cable 90Mtrs (opens in a new tab)",
+      "price": "₹10,031",
+      "path": "/p/prd_06gvdkjzxds6sd5f6ns8x0qd6r/6-0-sqmm-house-wiring-cable-90mtrs",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkjzxds6sd5f6ns8x0qd6r/6-0-sqmm-house-wiring-cable-90mtrs",
+      "category": "Electrical"
+    },
+    {
+      "name": "1.5 Sqmm House Wiring Cable (opens in a new tab)",
+      "price": "₹1,471",
+      "path": "/p/prd_06gvdkjzj5yt50ewfdmdx0jj08/1-5-sqmm-house-wiring-cable",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkjzj5yt50ewfdmdx0jj08/1-5-sqmm-house-wiring-cable",
+      "category": "Electrical"
+    },
+    {
+      "name": "Fan Hook Box (opens in a new tab)",
+      "price": "₹79",
+      "path": "/p/prd_06gvdkg4xsz31c8wj1mb3w7g9g/fan-hook-box",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkg4xsz31c8wj1mb3w7g9g/fan-hook-box",
+      "category": "Electrical"
+    },
+    {
+      "name": "4\" Pvc Spot Light Box (opens in a new tab)",
+      "price": "₹27",
+      "path": "/p/prd_06gvdkg4mxtsd2z8qvdakf9tfr/4-pvc-spot-light-box",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkg4mxtsd2z8qvdakf9tfr/4-pvc-spot-light-box",
+      "category": "Electrical"
+    },
+    {
+      "name": "Industrial Plugs (opens in a new tab)",
+      "price": "₹30",
+      "path": "/p/prd_06gvdkr17swp1dy0bbymwrz2cr/industrial-plugs",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkr17swp1dy0bbymwrz2cr/industrial-plugs",
+      "category": "Electrical"
+    },
+    {
+      "name": "Isolators (opens in a new tab)",
+      "price": "₹160",
+      "path": "/p/prd_06gvdkqhw9z6xfsqyzjx3gswzg/isolators",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkqhw9z6xfsqyzjx3gswzg/isolators",
+      "category": "Electrical"
+    },
+    {
+      "name": "LED Bulbs (opens in a new tab)",
+      "price": "₹140",
+      "path": "/p/prd_06gvdks125yz104dgzwm3hyfh8/led-bulbs",
+      "url": "https://pp.asuremart.com/p/prd_06gvdks125yz104dgzwm3hyfh8/led-bulbs",
+      "category": "Electrical"
+    },
+    {
+      "name": "MCB (opens in a new tab)",
+      "price": "₹320",
+      "path": "/p/prd_06gvdkq6a1zf74jgyzgxjpx46c/mcb",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkq6a1zf74jgyzgxjpx46c/mcb",
+      "category": "Electrical"
+    },
+    {
+      "name": "Tool set tightners",
+      "price": "₹116.60",
+      "path": "/p/prd_06gwjgs2z1s2199bnbhnscytgr/tool-set-tightners",
+      "url": "https://pp.asuremart.com/p/prd_06gwjgs2z1s2199bnbhnscytgr/tool-set-tightners",
+      "category": "Hardware",
+      "detail": {
+        "name": "Tool set tightners",
+        "price": "₹116.60",
+        "variants": [
+          {
+            "kind": "radio",
+            "label": "19 mm",
+            "options": [
+              "19 mm"
+            ]
+          },
+          {
+            "kind": "radio",
+            "label": "25 mm",
+            "options": [
+              "25 mm"
+            ]
+          }
+        ],
+        "quantity": {
+          "value": "1",
+          "min": null,
+          "max": null
+        },
+        "addToCart": {
+          "text": "Add to cart , Tool set tightners",
+          "disabled": false
+        },
+        "buyNow": true,
+        "stock": "In stock"
+      }
+    },
+    {
+      "name": "Impact Wrench – AP-3000 (opens in a new tab)",
+      "price": "₹12,000",
+      "path": "/p/prd_06gvdkq289yg9a6s4bx4rmcawm/impact-wrench-ap-3000",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkq289yg9a6s4bx4rmcawm/impact-wrench-ap-3000",
+      "category": "Hardware"
+    },
+    {
+      "name": "Mild Steel (MS) Nut Bolt With Washer , Nut Shape: Hex (opens in a new tab)",
+      "price": "₹5",
+      "path": "/p/prd_06gvdkm0r5skz0ns4wq16vt9wc/mild-steel-ms-nut-bolt-with-washer-nut-shape-hex",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkm0r5skz0ns4wq16vt9wc/mild-steel-ms-nut-bolt-with-washer-nut-shape-hex",
+      "category": "Hardware"
+    },
+    {
+      "name": "1/2\" Impact Wrench – AP-1600 (opens in a new tab)",
+      "price": "₹4,800",
+      "path": "/p/prd_06gvdkq2ghxdh86pt73c8er6br/1-2-impact-wrench-ap-1600",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkq2ghxdh86pt73c8er6br/1-2-impact-wrench-ap-1600",
+      "category": "Hardware"
+    },
+    {
+      "name": "1/2\" Impact Socket Set 38MM LONG (opens in a new tab)",
+      "price": "₹1,000",
+      "path": "/p/prd_06gvdkq3j5sn3ay8at75vbfz4g/1-2-impact-socket-set-38mm-long",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkq3j5sn3ay8at75vbfz4g/1-2-impact-socket-set-38mm-long",
+      "category": "Hardware"
+    },
+    {
+      "name": "Air Screw Driver – AP-SD 14 (opens in a new tab)",
+      "price": "₹720",
+      "path": "/p/prd_06gvdkq30srsf441rvda8gj17m/air-screw-driver-ap-sd-14",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkq30srsf441rvda8gj17m/air-screw-driver-ap-sd-14",
+      "category": "Hardware"
+    },
+    {
+      "name": "1/2\" Air Ratchet Wrench – AP-R 12 (opens in a new tab)",
+      "price": "₹1,680",
+      "path": "/p/prd_06gvdkq2wxz5x9k67v6527ja9w/1-2-air-ratchet-wrench-ap-r-12",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkq2wxz5x9k67v6527ja9w/1-2-air-ratchet-wrench-ap-r-12",
+      "category": "Hardware"
+    },
+    {
+      "name": "3/4\" Impact Wrench – AP-2000 (opens in a new tab)",
+      "price": "₹9,200",
+      "path": "/p/prd_06gvdkq2bsxzs5w2z5nn3eeh34/3-4-impact-wrench-ap-2000",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkq2bsxzs5w2z5nn3eeh34/3-4-impact-wrench-ap-2000",
+      "category": "Hardware"
+    },
+    {
+      "name": "Rubber washer (opens in a new tab)",
+      "price": "₹3",
+      "path": "/p/prd_06gvdkfph5yhv7jk6ae9ahv68w/rubber-washer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkfph5yhv7jk6ae9ahv68w/rubber-washer",
+      "category": "Hardware"
+    },
+    {
+      "name": "Ball Nose Solid Carbide End Mill (opens in a new tab)",
+      "price": "₹650",
+      "path": "/p/prd_06gvdkfwe9wx7a73fr8k8ajzw0/ball-nose-solid-carbide-end-mill",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkfwe9wx7a73fr8k8ajzw0/ball-nose-solid-carbide-end-mill",
+      "category": "Hardware"
+    },
+    {
+      "name": "BSPT Tap Set - Per Set (opens in a new tab)",
+      "price": "₹800",
+      "path": "/p/prd_06gvdkfx41t1b6negfzrrcnmzc/bspt-tap-set-per-set",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkfx41t1b6negfzrrcnmzc/bspt-tap-set-per-set",
+      "category": "Hardware"
+    },
+    {
+      "name": "White Braided Utility Rope (opens in a new tab)",
+      "price": "₹30",
+      "path": "/p/prd_06gvdktbj9x6k1s4p0xadnevww/white-braided-utility-rope",
+      "url": "https://pp.asuremart.com/p/prd_06gvdktbj9x6k1s4p0xadnevww/white-braided-utility-rope",
+      "category": "Hardware"
+    },
+    {
+      "name": "Rubber Cutting MACHINE(PNEUMATIC) (opens in a new tab)",
+      "price": "₹45,000",
+      "path": "/p/prd_06gvdke0aht97e1zs35wfrpgsm/rubber-cutting-machine-pneumatic",
+      "url": "https://pp.asuremart.com/p/prd_06gvdke0aht97e1zs35wfrpgsm/rubber-cutting-machine-pneumatic",
+      "category": "Hardware"
+    },
+    {
+      "name": "Tools Trolley (opens in a new tab)",
+      "price": "₹15,000",
+      "path": "/p/prd_06gvdke035xx160km0zfqfj52m/tools-trolley",
+      "url": "https://pp.asuremart.com/p/prd_06gvdke035xx160km0zfqfj52m/tools-trolley",
+      "category": "Hardware"
+    },
+    {
+      "name": "Rubber Slitting Blades Circular Knife 4\" x 1\" x 1.2 mm (opens in a new tab)",
+      "price": "₹447",
+      "path": "/p/prd_06gvdknc3hsq90pgtgeqcew3b0/rubber-slitting-blades-circular-knife-4-x-1-x-1-2-mm",
+      "url": "https://pp.asuremart.com/p/prd_06gvdknc3hsq90pgtgeqcew3b0/rubber-slitting-blades-circular-knife-4-x-1-x-1-2-mm",
+      "category": "Hardware"
+    },
+    {
+      "name": "Industrial Vacuum Cleaner (opens in a new tab)",
+      "price": "₹10,500",
+      "path": "/p/prd_06gvdknba9s738bmev7w9hdvx4/industrial-vacuum-cleaner",
+      "url": "https://pp.asuremart.com/p/prd_06gvdknba9s738bmev7w9hdvx4/industrial-vacuum-cleaner",
+      "category": "Hardware"
+    },
+    {
+      "name": "Circular Knife 3\" x 1\" x 1.2 mm (opens in a new tab)",
+      "price": "₹413",
+      "path": "/p/prd_06gvdknc0drx5539d8f63esbz4/circular-knife-3-x-1-x-1-2-mm",
+      "url": "https://pp.asuremart.com/p/prd_06gvdknc0drx5539d8f63esbz4/circular-knife-3-x-1-x-1-2-mm",
+      "category": "Hardware"
+    },
+    {
+      "name": "ER MINI Nut Spanner (ER-8) (opens in a new tab)",
+      "price": "₹248",
+      "path": "/p/prd_06gvdkr6x5z099j5g6jpx0cqj0/er-mini-nut-spanner-er-8",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkr6x5z099j5g6jpx0cqj0/er-mini-nut-spanner-er-8",
+      "category": "Hardware"
+    },
+    {
+      "name": "Car Upholstery Cleaner (opens in a new tab)",
+      "price": "₹26,000",
+      "path": "/p/prd_06gvdknazdrsb3cmxe5brw3t30/car-upholstery-cleaner",
+      "url": "https://pp.asuremart.com/p/prd_06gvdknazdrsb3cmxe5brw3t30/car-upholstery-cleaner",
+      "category": "Hardware"
+    },
+    {
+      "name": "Rubber Slitting Blades Bottom Cutter 77 x 60 x 10 mm (opens in a new tab)",
+      "price": "₹455",
+      "path": "/p/prd_06gvdkncsdwz50eyeak5yrmmtc/rubber-slitting-blades-bottom-cutter-77-x-60-x-10-mm",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkncsdwz50eyeak5yrmmtc/rubber-slitting-blades-bottom-cutter-77-x-60-x-10-mm",
+      "category": "Hardware"
+    },
+    {
+      "name": "White Syphon Washer (opens in a new tab)",
+      "price": "₹21",
+      "path": "/p/prd_06gvdkmn0nx1d5tk9s2hk64cd0/white-syphon-washer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkmn0nx1d5tk9s2hk64cd0/white-syphon-washer",
+      "category": "Hardware"
+    },
+    {
+      "name": "Top Cutter -105 x 65 x 1.2 mm (opens in a new tab)",
+      "price": "₹455",
+      "path": "/p/prd_06gvdknc7xzb35tn84hzw5d3t4/top-cutter-105-x-65-x-1-2-mm",
+      "url": "https://pp.asuremart.com/p/prd_06gvdknc7xzb35tn84hzw5d3t4/top-cutter-105-x-65-x-1-2-mm",
+      "category": "Hardware"
+    },
+    {
+      "name": "Circular Knife 6\" x 1\" x 2 mm (opens in a new tab)",
+      "price": "₹470",
+      "path": "/p/prd_06gvdkncf1tvb5etvahsakncvw/circular-knife-6-x-1-x-2-mm",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkncf1tvb5etvahsakncvw/circular-knife-6-x-1-x-2-mm",
+      "category": "Hardware"
+    },
+    {
+      "name": "Twisted Wire Cup Brush (opens in a new tab)",
+      "price": "₹140",
+      "path": "/p/prd_06gvdkq5e5wx15abkyvvz10wb4/twisted-wire-cup-brush",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkq5e5wx15abkyvvz10wb4/twisted-wire-cup-brush",
+      "category": "Hardware"
+    },
+    {
+      "name": "Romet Premium Crystal Pillar Tap ( Wash Basin Tap )",
+      "price": "₹150",
+      "path": "/p/prd_06gvdkm6hhwgdfw5k177kz61d4/romet-premium-crystal-pillar-tap-wash-basin-tap",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkm6hhwgdfw5k177kz61d4/romet-premium-crystal-pillar-tap-wash-basin-tap",
+      "category": "Plumbing",
+      "detail": {
+        "name": "Romet Premium Crystal Pillar Tap ( Wash Basin Tap )",
+        "price": "₹150",
+        "variants": [
+          {
+            "kind": "radio",
+            "label": "19 mm",
+            "options": [
+              "19 mm"
+            ]
+          },
+          {
+            "kind": "radio",
+            "label": "25 mm",
+            "options": [
+              "25 mm"
+            ]
+          }
+        ],
+        "quantity": {
+          "value": "3",
+          "min": null,
+          "max": null
+        },
+        "addToCart": {
+          "text": "Add to cart , Romet Premium Crystal Pillar Tap ( Wash Basin ",
+          "disabled": false
+        },
+        "buyNow": true,
+        "stock": "In stock"
+      }
+    },
+    {
+      "name": "Plastic Shower Head (opens in a new tab)",
+      "price": "₹99",
+      "path": "/p/prd_06gvdkm6p5yrvczgzjmw0p0cz8/plastic-shower-head",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkm6p5yrvczgzjmw0p0cz8/plastic-shower-head",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Romet Two Way Short Body Premium White (opens in a new tab)",
+      "price": "₹90",
+      "path": "/p/prd_06gvdkm7fnwcs27e759gs37g4w/romet-two-way-short-body-premium-white",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkm7fnwcs27e759gs37g4w/romet-two-way-short-body-premium-white",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Pvc Health Faucet (opens in a new tab)",
+      "price": "₹100",
+      "path": "/p/prd_06gvdkm7bnybx0g7k3wssjtxt4/pvc-health-faucet",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkm7bnybx0g7k3wssjtxt4/pvc-health-faucet",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Romet Pearl Crossa Washing Machine Tap (opens in a new tab)",
+      "price": "₹170",
+      "path": "/p/prd_06gvdkm73hsw7dy3af7a77s2h0/romet-pearl-crossa-washing-machine-tap",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkm73hsw7dy3af7a77s2h0/romet-pearl-crossa-washing-machine-tap",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Romet Crystal Ptmt Swan Neck Table Mount (opens in a new tab)",
+      "price": "₹240",
+      "path": "/p/prd_06gvdkm6zsza50av85x42hg6tw/romet-crystal-ptmt-swan-neck-table-mount",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkm6zsza50av85x42hg6tw/romet-crystal-ptmt-swan-neck-table-mount",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Micron Filter Casings (opens in a new tab)",
+      "price": "₹50,000",
+      "path": "/p/prd_06gvdket0xv7q0xy4hf6a2gks4/micron-filter-casings",
+      "url": "https://pp.asuremart.com/p/prd_06gvdket0xv7q0xy4hf6a2gks4/micron-filter-casings",
+      "category": "Plumbing"
+    },
+    {
+      "name": "V4 Submersible Pumpset (opens in a new tab)",
+      "price": "₹15,000",
+      "path": "/p/prd_06gvdkhweszaq72rvc4ezkjfv8/v4-submersible-pumpset",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkhweszaq72rvc4ezkjfv8/v4-submersible-pumpset",
+      "category": "Plumbing"
+    },
+    {
+      "name": "V4 Three Phase Vertical Submersible Pump (opens in a new tab)",
+      "price": "₹39,000",
+      "path": "/p/prd_06gvdkhvzhxsq1krym0mzhjkbm/v4-three-phase-vertical-submersible-pump",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkhvzhxsq1krym0mzhjkbm/v4-three-phase-vertical-submersible-pump",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Centrifugal Monoblock (opens in a new tab)",
+      "price": "₹5,500",
+      "path": "/p/prd_06gvdkhw3nwm7b6ww8qa8pybtg/centrifugal-monoblock",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkhw3nwm7b6ww8qa8pybtg/centrifugal-monoblock",
+      "category": "Plumbing"
+    },
+    {
+      "name": "5 Hp V4 Submersible Pump (opens in a new tab)",
+      "price": "₹20,000",
+      "path": "/p/prd_06gvdkhvv9vhx9epggbftabrcc/5-hp-v4-submersible-pump",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkhvv9vhx9epggbftabrcc/5-hp-v4-submersible-pump",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Air Hose Roll / Spool 6 X 4 MM (opens in a new tab)",
+      "price": "₹1,080",
+      "path": "/p/prd_06gvdkq479wpd39sk4m7f6j1p4/air-hose-roll-spool-6-x-4-mm",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkq479wpd39sk4m7f6j1p4/air-hose-roll-spool-6-x-4-mm",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Stainless Steel Wall Mounted Sink (opens in a new tab)",
+      "price": "₹20,000",
+      "path": "/p/prd_06gvdkgfdnv5kd521grhygv1mw/stainless-steel-wall-mounted-sink",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkgfdnv5kd521grhygv1mw/stainless-steel-wall-mounted-sink",
+      "category": "Plumbing"
+    },
+    {
+      "name": "+2 2 more options for DASMESH Brass Multi Jet Class B Screwed Water Meter",
+      "price": "₹775",
+      "path": "/p/prd_06gvdkdeshz5k5vz1235srdham/dasmesh-brass-multi-jet-class-b-screwed-water-meter",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkdeshz5k5vz1235srdham/dasmesh-brass-multi-jet-class-b-screwed-water-meter",
+      "category": "Plumbing"
+    },
+    {
+      "name": "See sellers : DASMESH Brass Multi Jet Class B Screwed Water Meter (opens in a new tab)",
+      "price": "₹775",
+      "path": "/p/prd_06gvdkdeshz5k5vz1235srdham/dasmesh-brass-multi-jet-class-b-screwed-water-meter?variant=var_06gvdkdet1xpqba3veswqezhwc",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkdeshz5k5vz1235srdham/dasmesh-brass-multi-jet-class-b-screwed-water-meter?variant=var_06gvdkdet1xpqba3veswqezhwc",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Domestic Hot Water Meter (opens in a new tab)",
+      "price": "₹1,250",
+      "path": "/p/prd_06gvdkh8bnxhf9j7we90xwagcm/domestic-hot-water-meter",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkh8bnxhf9j7we90xwagcm/domestic-hot-water-meter",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Domestic Brass Water Meters (opens in a new tab)",
+      "price": "₹850",
+      "path": "/p/prd_06gvdkh92hysz4n7smq3mveccm/domestic-brass-water-meters",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkh92hysz4n7smq3mveccm/domestic-brass-water-meters",
+      "category": "Plumbing"
+    },
+    {
+      "name": "DASMESH 15mm Single Jet Screwed Class B Water Meter (opens in a new tab)",
+      "price": "₹6,550",
+      "path": "/p/prd_06gvdkhb8hxrqerdqs9s78c20c/dasmesh-15mm-single-jet-screwed-class-b-water-meter",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkhb8hxrqerdqs9s78c20c/dasmesh-15mm-single-jet-screwed-class-b-water-meter",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Plastic Bib Cock (opens in a new tab)",
+      "price": "₹350",
+      "path": "/p/prd_06gvdkmngxr9q9ptw1qjnb8x5r/plastic-bib-cock",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkmngxr9q9ptw1qjnb8x5r/plastic-bib-cock",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Pillar Cock (opens in a new tab)",
+      "price": "₹230",
+      "path": "/p/prd_06gvdkmpkdsw3az0amna3sh7nw/pillar-cock",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkmpkdsw3az0amna3sh7nw/pillar-cock",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Swan Neck Pillar Tap (opens in a new tab)",
+      "price": "₹230",
+      "path": "/p/prd_06gvdkmvfswzf3yfbvyyj26w6c/swan-neck-pillar-tap",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkmvfswzf3yfbvyyj26w6c/swan-neck-pillar-tap",
+      "category": "Plumbing"
+    },
+    {
+      "name": "White Pillar Cock (opens in a new tab)",
+      "price": "₹1,067",
+      "path": "/p/prd_06gvdkmqbnx4d0btc8702jy7fw/white-pillar-cock",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkmqbnx4d0btc8702jy7fw/white-pillar-cock",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Tank Nipple-1\"inch (opens in a new tab)",
+      "price": "₹30",
+      "path": "/p/prd_06gvdkmv85yyb34874hbqznxq4/tank-nipple-1-inch",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkmv85yyb34874hbqznxq4/tank-nipple-1-inch",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Pipe and Angle Bending Machine (opens in a new tab)",
+      "price": "₹1,50,000",
+      "path": "/p/prd_06gvdkg9fsss34r2rph5zpze8c/pipe-and-angle-bending-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkg9fsss34r2rph5zpze8c/pipe-and-angle-bending-machine",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Single Bowl Sink (opens in a new tab)",
+      "price": "₹1,385",
+      "path": "/p/prd_06gvdkmnmnykz69cy6sf3gm6c4/single-bowl-sink",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkmnmnykz69cy6sf3gm6c4/single-bowl-sink",
+      "category": "Plumbing"
+    },
+    {
+      "name": "Gas-Fired U-Trough Stainless Steel Boiling / Cooking Tank",
+      "price": "₹50,000",
+      "path": "/p/prd_06gvdkgjb1tz30b5s5cedbqadr/gas-fired-u-trough-stainless-steel-boiling-cooking-tank",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkgjb1tz30b5s5cedbqadr/gas-fired-u-trough-stainless-steel-boiling-cooking-tank",
+      "category": "Agricultural Tools",
+      "detail": {
+        "name": "Gas-Fired U-Trough Stainless Steel Boiling / Cooking Tank",
+        "price": "₹50,000",
+        "variants": [
+          {
+            "kind": "radio",
+            "label": "19 mm",
+            "options": [
+              "19 mm"
+            ]
+          },
+          {
+            "kind": "radio",
+            "label": "25 mm",
+            "options": [
+              "25 mm"
+            ]
+          }
+        ],
+        "quantity": {
+          "value": "1",
+          "min": null,
+          "max": null
+        },
+        "addToCart": {
+          "text": "Add to cart , Gas-Fired U-Trough Stainless Steel Boiling / C",
+          "disabled": false
+        },
+        "buyNow": true,
+        "stock": "In stock"
+      }
+    },
+    {
+      "name": "5 HP Centrifugal Agriculture Mono Block Pump (opens in a new tab)",
+      "price": "₹24,000",
+      "path": "/p/prd_06gvdke2cnt8921n5jkzpcnw2g/5-hp-centrifugal-agriculture-mono-block-pump",
+      "url": "https://pp.asuremart.com/p/prd_06gvdke2cnt8921n5jkzpcnw2g/5-hp-centrifugal-agriculture-mono-block-pump",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "SKYDROID T12 2.4GHz 12CH Remote Control With Camera (opens in a new tab)",
+      "price": "₹13,500",
+      "path": "/p/prd_06gvdkppn5r0k5twns8p8gv2pr/skydroid-t12-2-4ghz-12ch-remote-control-with-camera",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkppn5r0k5twns8p8gv2pr/skydroid-t12-2-4ghz-12ch-remote-control-with-camera",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Skyrc pc 1080 charger (opens in a new tab)",
+      "price": "₹12,000",
+      "path": "/p/prd_06gvdkpdtdv71bvac0ak8hcdy0/skyrc-pc-1080-charger",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkpdtdv71bvac0ak8hcdy0/skyrc-pc-1080-charger",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Cycle Weeder (opens in a new tab)",
+      "price": "₹4,900",
+      "path": "/p/prd_06gvdkmcqsy932k70qpp4myx34/cycle-weeder",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkmcqsy932k70qpp4myx34/cycle-weeder",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Husqvarna 125 18'' Chainsaw (opens in a new tab)",
+      "price": "₹30,000",
+      "path": "/p/prd_06gvdkheesx1x7ec5yg912gkm8/husqvarna-125-18-chainsaw",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkheesx1x7ec5yg912gkm8/husqvarna-125-18-chainsaw",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Battery Operated Knapsack Sprayer (opens in a new tab)",
+      "price": "₹7,000",
+      "path": "/p/prd_06gvdkhjjdyr5bhyjds1z2anr8/battery-operated-knapsack-sprayer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkhjjdyr5bhyjds1z2anr8/battery-operated-knapsack-sprayer",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Compression Sprayer (opens in a new tab)",
+      "price": "₹6,500",
+      "path": "/p/prd_06gvdkhjb5yxb8whtx5329hsb0/compression-sprayer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkhjb5yxb8whtx5329hsb0/compression-sprayer",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Agro Power Sprayer (opens in a new tab)",
+      "price": "₹8,300",
+      "path": "/p/prd_06gvdknt6dt8zb80hwaf8t71rw/agro-power-sprayer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdknt6dt8zb80hwaf8t71rw/agro-power-sprayer",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Agricultural Power Sprayer (opens in a new tab)",
+      "price": "₹8,000",
+      "path": "/p/prd_06gvdknv01zck6ghkyh0xbdgt4/agricultural-power-sprayer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdknv01zck6ghkyh0xbdgt4/agricultural-power-sprayer",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Motorized Knapsack Sprayer (opens in a new tab)",
+      "price": "₹12,000",
+      "path": "/p/prd_06gvdkntndtw53zns39dx0d6sg/motorized-knapsack-sprayer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkntndtw53zns39dx0d6sg/motorized-knapsack-sprayer",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Power Sprayer 20 L (opens in a new tab)",
+      "price": "₹7,000",
+      "path": "/p/prd_06gvdknt2ssm571d14dw3rggsm/power-sprayer-20-l",
+      "url": "https://pp.asuremart.com/p/prd_06gvdknt2ssm571d14dw3rggsm/power-sprayer-20-l",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Agricultural Sprayer Btali (opens in a new tab)",
+      "price": "₹2,200",
+      "path": "/p/prd_06gvdknvhnz939d4954prm4qxm/agricultural-sprayer-btali",
+      "url": "https://pp.asuremart.com/p/prd_06gvdknvhnz939d4954prm4qxm/agricultural-sprayer-btali",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Motorized Sprayer (opens in a new tab)",
+      "price": "₹22,000",
+      "path": "/p/prd_06gvdkntj1rxb458adyx9pht2g/motorized-sprayer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkntj1rxb458adyx9pht2g/motorized-sprayer",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Manual Knapsack Sprayer (opens in a new tab)",
+      "price": "₹1,400",
+      "path": "/p/prd_06gvdkntrsy2nax753tn2rt4kg/manual-knapsack-sprayer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkntrsy2nax753tn2rt4kg/manual-knapsack-sprayer",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Power Sprayer (opens in a new tab)",
+      "price": "₹12,000",
+      "path": "/p/prd_06gvdkhjedw635wk948kqyzg20/power-sprayer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkhjedw635wk948kqyzg20/power-sprayer",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "See sellers : Power Sprayer (opens in a new tab)",
+      "price": "₹12,000",
+      "path": "/p/prd_06gvdkhjedw635wk948kqyzg20/power-sprayer?variant=var_06gvdkhjesrxv8wy9ej0sj5p54",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkhjedw635wk948kqyzg20/power-sprayer?variant=var_06gvdkhjesrxv8wy9ej0sj5p54",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Manual Compression Sprayer 8L High-Density Polyethylene Tank (opens in a new tab)",
+      "price": "₹1,250",
+      "path": "/p/prd_06gvdknv7nrfhc6h287msvh888/manual-compression-sprayer-8l-high-density-polyethylene-tank",
+      "url": "https://pp.asuremart.com/p/prd_06gvdknv7nrfhc6h287msvh888/manual-compression-sprayer-8l-high-density-polyethylene-tank",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Garden Sprayer (opens in a new tab)",
+      "price": "₹1,500",
+      "path": "/p/prd_06gvdkhj81t47eddp0aa85vc3m/garden-sprayer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkhj81t47eddp0aa85vc3m/garden-sprayer",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Furnace Oil Flow Meter (opens in a new tab)",
+      "price": "₹10,500",
+      "path": "/p/prd_06gvdkh7hns418kw772vd000j0/furnace-oil-flow-meter",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkh7hns418kw772vd000j0/furnace-oil-flow-meter",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Digital Oil Flow Meter (opens in a new tab)",
+      "price": "₹8,500",
+      "path": "/p/prd_06gvdkh7cxtf13ah1cdhxr09mw/digital-oil-flow-meter",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkh7cxtf13ah1cdhxr09mw/digital-oil-flow-meter",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "1 HP Horizontal Open Well Submersible Pump (opens in a new tab)",
+      "price": "₹4,500",
+      "path": "/p/prd_06gvdkj76hx33bzbmcav6b0b9g/1-hp-horizontal-open-well-submersible-pump",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkj76hx33bzbmcav6b0b9g/1-hp-horizontal-open-well-submersible-pump",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Shredder Cum Pulverizer - 45 HP (opens in a new tab)",
+      "price": "₹1,40,000",
+      "path": "/p/prd_06gvdkn9hnxms1k9qpxgcp59x0/shredder-cum-pulverizer-45-hp",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkn9hnxms1k9qpxgcp59x0/shredder-cum-pulverizer-45-hp",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "5HP Semi Automatic Cow Dung Dewatering (opens in a new tab)",
+      "price": "₹3,45,000",
+      "path": "/p/prd_06gvdkmy21y7v286da0e4nvwjm/5hp-semi-automatic-cow-dung-dewatering",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkmy21y7v286da0e4nvwjm/5hp-semi-automatic-cow-dung-dewatering",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Power Weeder Reaper (opens in a new tab)",
+      "price": "₹48,000",
+      "path": "/p/prd_06gvdkn8nnrdfb2xzw3ej3eqyw/power-weeder-reaper",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkn8nnrdfb2xzw3ej3eqyw/power-weeder-reaper",
+      "category": "Agricultural Tools"
+    },
+    {
+      "name": "Hobbywing Xrotor X8 CCW Brushless Motor 100KV and ESC Combo Original (opens in a new tab)",
+      "price": "₹15,000",
+      "path": "/p/prd_06gvdkpp1nw3d6kqk5r562s8p4/hobbywing-xrotor-x8-ccw-brushless-motor-100kv-and-esc-combo-original",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkpp1nw3d6kqk5r562s8p4/hobbywing-xrotor-x8-ccw-brushless-motor-100kv-and-esc-combo-original",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "WiFi Token Display (opens in a new tab)",
+      "price": "₹7,500",
+      "path": "/p/prd_06gvdkgysnttnenmdmd2eexbmw/wifi-token-display",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkgysnttnenmdmd2eexbmw/wifi-token-display",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Uno polyester filler (opens in a new tab)",
+      "price": "₹151",
+      "path": "/p/prd_06gvdkmeest4n341kwmsxkkdc4/uno-polyester-filler",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkmeest4n341kwmsxkkdc4/uno-polyester-filler",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Polyester Base Metal Paste-200gm (opens in a new tab)",
+      "price": "₹45",
+      "path": "/p/prd_06gvdkme4nswk868y9gdsd8pqc/polyester-base-metal-paste-200gm",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkme4nswk868y9gdsd8pqc/polyester-base-metal-paste-200gm",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Battery Charger Shops (opens in a new tab)",
+      "price": "₹15,730",
+      "path": "/p/prd_06gvdknaqsrp5erfaqb572m4w0/battery-charger-shops",
+      "url": "https://pp.asuremart.com/p/prd_06gvdknaqsrp5erfaqb572m4w0/battery-charger-shops",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Bearing Fully (opens in a new tab)",
+      "price": "₹42",
+      "path": "/p/prd_06gvdknpqhzhs1krnxjsn7qds4/bearing-fully",
+      "url": "https://pp.asuremart.com/p/prd_06gvdknpqhzhs1krnxjsn7qds4/bearing-fully",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "15mm Compression Spring (opens in a new tab)",
+      "price": "₹20",
+      "path": "/p/prd_06gvdknrvntab5kwcrxhc886xw/15mm-compression-spring",
+      "url": "https://pp.asuremart.com/p/prd_06gvdknrvntab5kwcrxhc886xw/15mm-compression-spring",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "INDUSTRIAL V BELT 13mmx8mm (opens in a new tab)",
+      "price": "₹68",
+      "path": "/p/prd_06gvdkdx75y3v4mcabwy03sb9c/industrial-v-belt-13mmx8mm",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkdx75y3v4mcabwy03sb9c/industrial-v-belt-13mmx8mm",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Zic G-Ff 75W-85 (opens in a new tab)",
+      "price": "₹1,200",
+      "path": "/p/prd_06gvdkfdv5t2vck6hhq4ny89dm/zic-g-ff-75w-85",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkfdv5t2vck6hhq4ny89dm/zic-g-ff-75w-85",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Unimax 20W40 Multigrade Engine Oil 350 ML Pet Bottle (opens in a new tab)",
+      "price": "₹150",
+      "path": "/p/prd_06gvdkmbx9t0zcc7t6c83f2y3g/unimax-20w40-multigrade-engine-oil-350-ml-pet-bottle",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkmbx9t0zcc7t6c83f2y3g/unimax-20w40-multigrade-engine-oil-350-ml-pet-bottle",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Samco SX 120 Chain Lubricant Spray (opens in a new tab)",
+      "price": "₹85",
+      "path": "/p/prd_06gvdkmc3xycf8bb4e564p3zpg/samco-sx-120-chain-lubricant-spray",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkmc3xycf8bb4e564p3zpg/samco-sx-120-chain-lubricant-spray",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Uno polyester putty -1kg (opens in a new tab)",
+      "price": "₹162",
+      "path": "/p/prd_06gvdkmeb9zhkb5vmf0809b9d4/uno-polyester-putty-1kg",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkmeb9zhkb5vmf0809b9d4/uno-polyester-putty-1kg",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Leaf spring (opens in a new tab)",
+      "price": "₹65",
+      "path": "/p/prd_06gvdkpan1t5vdxww0zcvthhx4/leaf-spring",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkpan1t5vdxww0zcvthhx4/leaf-spring",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "LEVER (opens in a new tab)",
+      "price": "₹50",
+      "path": "/p/prd_06gvdkpd99t0nd205akvvb661c/lever",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkpd99t0nd205akvvb661c/lever",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Green Thread Roller-2 X 7\"inch (opens in a new tab)",
+      "price": "₹65",
+      "path": "/p/prd_06gvdkstqdsq1fdfbyw9ggbc90/green-thread-roller-2-x-7-inch",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkstqdsq1fdfbyw9ggbc90/green-thread-roller-2-x-7-inch",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Air Filter Element (opens in a new tab)",
+      "price": "₹600",
+      "path": "/p/prd_06gvdksyx9wp3d1dkr5f8ks1vr/air-filter-element",
+      "url": "https://pp.asuremart.com/p/prd_06gvdksyx9wp3d1dkr5f8ks1vr/air-filter-element",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Exhaust Silencer Muffler (opens in a new tab)",
+      "price": "₹4,200",
+      "path": "/p/prd_06gvdkszhnx0bf8kcrrp8jwngg/exhaust-silencer-muffler",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkszhnx0bf8kcrrp8jwngg/exhaust-silencer-muffler",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Thermostat Valve (opens in a new tab)",
+      "price": "₹850",
+      "path": "/p/prd_06gvdkt021x5f555mhveqsgrnr/thermostat-valve",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkt021x5f555mhveqsgrnr/thermostat-valve",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Synchronizer Rings (opens in a new tab)",
+      "price": "₹2,200",
+      "path": "/p/prd_06gvdkt1kdtvs75q8bz783z4fr/synchronizer-rings",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkt1kdtvs75q8bz783z4fr/synchronizer-rings",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Gear Shift Lever & Bush Kit (opens in a new tab)",
+      "price": "₹1,500",
+      "path": "/p/prd_06gvdkt1q9s2kcwea3qpafvb48/gear-shift-lever-bush-kit",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkt1q9s2kcwea3qpafvb48/gear-shift-lever-bush-kit",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Universal Joint Cross (UJ Cross) (opens in a new tab)",
+      "price": "₹1,200",
+      "path": "/p/prd_06gvdkt22nsmf9btwpn2vkeaag/universal-joint-cross-uj-cross",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkt22nsmf9btwpn2vkeaag/universal-joint-cross-uj-cross",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Front & Rear Leaf Springs (opens in a new tab)",
+      "price": "₹4,500",
+      "path": "/p/prd_06gvdkt2n9w799tw2rn90sdc3w/front-rear-leaf-springs",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkt2n9w799tw2rn90sdc3w/front-rear-leaf-springs",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Leaf Spring Bush Kit (opens in a new tab)",
+      "price": "₹1,100",
+      "path": "/p/prd_06gvdkt2s9sqhdaydmrtvg8dc0/leaf-spring-bush-kit",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkt2s9sqhdaydmrtvg8dc0/leaf-spring-bush-kit",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Shackle Pins & Plates (opens in a new tab)",
+      "price": "₹1,200",
+      "path": "/p/prd_06gvdkt2xds8f9g1cz87y6ce68/shackle-pins-plates",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkt2xds8f9g1cz87y6ce68/shackle-pins-plates",
+      "category": "Auto Spare Parts"
+    },
+    {
+      "name": "Potato Peeler-10KG (opens in a new tab)",
+      "price": "₹23,305",
+      "path": "/p/prd_06gvdkehpstb3359h5qbv8cvxc/potato-peeler-10kg",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkehpstb3359h5qbv8cvxc/potato-peeler-10kg",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Coffee Roasting Machine (opens in a new tab)",
+      "price": "₹2,30,000",
+      "path": "/p/prd_06gvdkfbp5tjvcrpzybq8y3yd8/coffee-roasting-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkfbp5tjvcrpzybq8y3yd8/coffee-roasting-machine",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Drum Type Roasting Machine (opens in a new tab)",
+      "price": "₹2,30,000",
+      "path": "/p/prd_06gvdkf6t5txqa3h8tk1f27na8/drum-type-roasting-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkf6t5txqa3h8tk1f27na8/drum-type-roasting-machine",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Soda / Soft Drink Machine – for Glass Bottles Penumatically Operated (opens in a new tab)",
+      "price": "₹1,68,000",
+      "path": "/p/prd_06gvdkeyxxvsb0q95zvnrctdr0/soda-soft-drink-machine-for-glass-bottles-penumatically-operated",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkeyxxvsb0q95zvnrctdr0/soda-soft-drink-machine-for-glass-bottles-penumatically-operated",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Carbonator – Medium (opens in a new tab)",
+      "price": "₹1,77,000",
+      "path": "/p/prd_06gvdkexshxkx948b3qg0vgdm0/carbonator-medium",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkexshxkx948b3qg0vgdm0/carbonator-medium",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Carbonator – Small (opens in a new tab)",
+      "price": "₹1,03,250",
+      "path": "/p/prd_06gvdkexnswb76wxdpam7yj17c/carbonator-small",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkexnswb76wxdpam7yj17c/carbonator-small",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Water Chilling Plant 200 / 300 Liters per hour Machine (opens in a new tab)",
+      "price": "₹60,000",
+      "path": "/p/prd_06gvdkew79wx541h686n6fh4ac/water-chilling-plant-200-300-liters-per-hour-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkew79wx541h686n6fh4ac/water-chilling-plant-200-300-liters-per-hour-machine",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Colloid Mill (opens in a new tab)",
+      "price": "₹70,210",
+      "path": "/p/prd_06gvdketfxtyxfzh83k2275vtg/colloid-mill",
+      "url": "https://pp.asuremart.com/p/prd_06gvdketfxtyxfzh83k2275vtg/colloid-mill",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Stirrers and Mixers (opens in a new tab)",
+      "price": "₹42,716",
+      "path": "/p/prd_06gvdketcdtzf8p3z2p7a7qp2m/stirrers-and-mixers",
+      "url": "https://pp.asuremart.com/p/prd_06gvdketcdtzf8p3z2p7a7qp2m/stirrers-and-mixers",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Commercial Semi-Automatic Gravity-Feed Bread Slicer (opens in a new tab)",
+      "price": "₹45,000",
+      "path": "/p/prd_06gvdkffesz5ffkeppk9tsen40/commercial-semi-automatic-gravity-feed-bread-slicer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkffesz5ffkeppk9tsen40/commercial-semi-automatic-gravity-feed-bread-slicer",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Semi - Automatic Single-Deck Bakery Gas Oven (opens in a new tab)",
+      "price": "₹1,85,000",
+      "path": "/p/prd_06gvdkffsxtn1ay0m2wsd2dkd4/semi-automatic-single-deck-bakery-gas-oven",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkffsxtn1ay0m2wsd2dkd4/semi-automatic-single-deck-bakery-gas-oven",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Portable Bread Mixer (opens in a new tab)",
+      "price": "₹46,000",
+      "path": "/p/prd_06gvdkff7dwbs0xn34y393fyxw/portable-bread-mixer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkff7dwbs0xn34y393fyxw/portable-bread-mixer",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Bakery Puffs Heater (opens in a new tab)",
+      "price": "₹95,000",
+      "path": "/p/prd_06gvdkff3xrf1ebw66jcxkkrbc/bakery-puffs-heater",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkff3xrf1ebw66jcxkkrbc/bakery-puffs-heater",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "SS Bread Slicer (opens in a new tab)",
+      "price": "₹35,000",
+      "path": "/p/prd_06gvdkfgc1r6x6d1bja6mh286m/ss-bread-slicer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkfgc1r6x6d1bja6mh286m/ss-bread-slicer",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Semi-Automatic Floor-Stand Electric Bread Slicing Machine (opens in a new tab)",
+      "price": "₹38,000",
+      "path": "/p/prd_06gvdkffjhyync0krxk8xy3nhg/semi-automatic-floor-stand-electric-bread-slicing-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkffjhyync0krxk8xy3nhg/semi-automatic-floor-stand-electric-bread-slicing-machine",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Three Deck Bakery Oven (opens in a new tab)",
+      "price": "₹1,50,000",
+      "path": "/p/prd_06gvdkffpdr173ddgdamk9djyc/three-deck-bakery-oven",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkffpdr173ddgdamk9djyc/three-deck-bakery-oven",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Spiral Dough Mixer (opens in a new tab)",
+      "price": "₹45,000",
+      "path": "/p/prd_06gvdkffb1v2v3he4yy8gpm5hc/spiral-dough-mixer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkffb1v2v3he4yy8gpm5hc/spiral-dough-mixer",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Bakery Planetary Mixer (opens in a new tab)",
+      "price": "₹35,000",
+      "path": "/p/prd_06gvdkfg4ntms6r8n7wsg4csrw/bakery-planetary-mixer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkfg4ntms6r8n7wsg4csrw/bakery-planetary-mixer",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Electric Dough Sheeter (opens in a new tab)",
+      "price": "₹2,25,000",
+      "path": "/p/prd_06gvdkffxhy9n2rkf5yvnzh0wg/electric-dough-sheeter",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkffxhy9n2rkf5yvnzh0wg/electric-dough-sheeter",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Cake Mixer Machine (opens in a new tab)",
+      "price": "₹35,000",
+      "path": "/p/prd_06gvdkfg11yev6yzsyayfz66fm/cake-mixer-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkfg11yev6yzsyayfz66fm/cake-mixer-machine",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Electric Flour Mixer (opens in a new tab)",
+      "price": "₹45,000",
+      "path": "/p/prd_06gvdkff0hy7v5ytkvstsjbksm/electric-flour-mixer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkff0hy7v5ytkvstsjbksm/electric-flour-mixer",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Laddu Making Machine (opens in a new tab)",
+      "price": "₹1,30,000",
+      "path": "/p/prd_06gvdkgkrny799mqt51dqygyac/laddu-making-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkgkrny799mqt51dqygyac/laddu-making-machine",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "U Type Ribbon Blender Mixer Machine (opens in a new tab)",
+      "price": "₹64,000",
+      "path": "/p/prd_06gvdkgpw9yts8m0ggxy2nrbrm/u-type-ribbon-blender-mixer-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkgpw9yts8m0ggxy2nrbrm/u-type-ribbon-blender-mixer-machine",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Electric Roaster Machine (opens in a new tab)",
+      "price": "₹60,000",
+      "path": "/p/prd_06gvdkgmy1wpq0w1mhbzwrp7nw/electric-roaster-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkgmy1wpq0w1mhbzwrp7nw/electric-roaster-machine",
+      "category": "Commercial Kitchen & Food Processing"
+    },
+    {
+      "name": "Continuous Band Sealing Machine (Horizontal Type) (opens in a new tab)",
+      "price": "₹89,000",
+      "path": "/p/prd_06gvdketphy0ndpay5rppn2k4g/continuous-band-sealing-machine-horizontal-type",
+      "url": "https://pp.asuremart.com/p/prd_06gvdketphy0ndpay5rppn2k4g/continuous-band-sealing-machine-horizontal-type",
+      "category": "Packaging Machinery"
+    },
+    {
+      "name": "Hand Operated – Plastic Bag Sealing Machine (opens in a new tab)",
+      "price": "₹1,322",
+      "path": "/p/prd_06gvdketk5r872m1eb592vcbs0/hand-operated-plastic-bag-sealing-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdketk5r872m1eb592vcbs0/hand-operated-plastic-bag-sealing-machine",
+      "category": "Packaging Machinery"
+    },
+    {
+      "name": "External Vacuum Packing Machine (opens in a new tab)",
+      "price": "₹68,000",
+      "path": "/p/prd_06gvdkex85y4navv30qv0szfwg/external-vacuum-packing-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkex85y4navv30qv0szfwg/external-vacuum-packing-machine",
+      "category": "Packaging Machinery"
+    },
+    {
+      "name": "Continuous Air Suction Horizontal Band Sealer (opens in a new tab)",
+      "price": "₹20,000",
+      "path": "/p/prd_06gvdkeyk1xnx1h79qg5g5vfe4/continuous-air-suction-horizontal-band-sealer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkeyk1xnx1h79qg5g5vfe4/continuous-air-suction-horizontal-band-sealer",
+      "category": "Packaging Machinery"
+    },
+    {
+      "name": "Rava Sealing Machine (opens in a new tab)",
+      "price": "₹1,75,000",
+      "path": "/p/prd_06gvdkf3rxskv6x85s0dh34kww/rava-sealing-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkf3rxskv6x85s0dh34kww/rava-sealing-machine",
+      "category": "Packaging Machinery"
+    },
+    {
+      "name": "Continuous Band Sealer (opens in a new tab)",
+      "price": "₹18,000",
+      "path": "/p/prd_06gvdkjvcxxc757zzhwhme1ka8/continuous-band-sealer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkjvcxxc757zzhwhme1ka8/continuous-band-sealer",
+      "category": "Packaging Machinery"
+    },
+    {
+      "name": "Stretch Wrapping Machine (opens in a new tab)",
+      "price": "₹3,95,000",
+      "path": "/p/prd_06gvdkk5ehsxka1r4jd4wb91aw/stretch-wrapping-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkk5ehsxka1r4jd4wb91aw/stretch-wrapping-machine",
+      "category": "Packaging Machinery"
+    },
+    {
+      "name": "Shrink Wrap Machine (opens in a new tab)",
+      "price": "₹90,000",
+      "path": "/p/prd_06gvdkk5jnvkzbg0hkrrwz543r/shrink-wrap-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkk5jnvkzbg0hkrrwz543r/shrink-wrap-machine",
+      "category": "Packaging Machinery"
+    },
+    {
+      "name": "L Sealer With Shrink Chamber (opens in a new tab)",
+      "price": "₹1,35,000",
+      "path": "/p/prd_06gvdkk5p1zgscw45hbbfg341r/l-sealer-with-shrink-chamber",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkk5p1zgscw45hbbfg341r/l-sealer-with-shrink-chamber",
+      "category": "Packaging Machinery"
+    },
+    {
+      "name": "Automatic Box Strapping Machine (opens in a new tab)",
+      "price": "₹2,30,000",
+      "path": "/p/prd_06gvdkk5shsyv0pggvmykj8cb0/automatic-box-strapping-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkk5shsyv0pggvmykj8cb0/automatic-box-strapping-machine",
+      "category": "Packaging Machinery"
+    },
+    {
+      "name": "Double Chamber Vacuum Machine (opens in a new tab)",
+      "price": "₹1,50,000",
+      "path": "/p/prd_06gvdkk60nxasctvadv0b8djtw/double-chamber-vacuum-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkk60nxasctvadv0b8djtw/double-chamber-vacuum-machine",
+      "category": "Packaging Machinery"
+    },
+    {
+      "name": "Vacuum Packaging Machines (opens in a new tab)",
+      "price": "₹94,500",
+      "path": "/p/prd_06gvdkk64dw3h6ey4ewbyrbwjr/vacuum-packaging-machines",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkk64dw3h6ey4ewbyrbwjr/vacuum-packaging-machines",
+      "category": "Packaging Machinery"
+    },
+    {
+      "name": "Hand Sealing Machine (opens in a new tab)",
+      "price": "₹3,689.01",
+      "path": "/p/prd_06gvdkv8n9xh77kdcs0w92jwsg/hand-sealing-machine",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkv8n9xh77kdcs0w92jwsg/hand-sealing-machine",
+      "category": "Packaging Machinery"
+    },
+    {
+      "name": "Plastoseal Impulse Heat Sealer (opens in a new tab)",
+      "price": "₹162.76",
+      "path": "/p/prd_06gvdkv8wxz5n82tv8vh46fmbm/plastoseal-impulse-heat-sealer",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkv8wxz5n82tv8vh46fmbm/plastoseal-impulse-heat-sealer",
+      "category": "Packaging Machinery"
+    }
+  ],
+  "auth": {
+    "guestCartAvailable": "unknown",
+    "signInRequired": "unknown",
+    "method": "unknown",
+    "turnstile": false,
+    "cloudflareChallenge": false,
+    "notes": []
+  },
+  "cart": {
+    "inspected": false
+  },
+  "checkout": {
+    "inspected": false
+  },
+  "selectors": {
+    "searchSelector": {
+      "selector": "input[name=\"q\"]",
+      "strategy": "name",
+      "stability": "high",
+      "matches": 1
+    },
+    "navigationSelector": {
+      "selector": "nav a, header a",
+      "strategy": "structure",
+      "stability": "medium",
+      "matches": 33
+    },
+    "categorySelector": {
+      "selector": "a[href*=\"/c/\"]",
+      "strategy": "href-pattern",
+      "stability": "medium",
+      "matches": 133
+    },
+    "productLinkSelector": {
+      "selector": "a[href*=\"/p/\"]",
+      "strategy": "href-pattern",
+      "stability": "medium",
+      "matches": 248
+    },
+    "productDetailSelector": {
+      "selector": "h1.font-bold.text-ink",
+      "strategy": "css-class",
+      "stability": "low",
+      "matches": 1
+    },
+    "priceSelector": {
+      "selector": "span.leading-9.font-semibold",
+      "strategy": "css-class",
+      "stability": "low",
+      "matches": 1
+    },
+    "variantSelector": {
+      "selector": "button:visible:has-text(\"25 mm\")",
+      "strategy": "text",
+      "stability": "medium",
+      "matches": 1
+    },
+    "quantitySelector": {
+      "selector": "input[aria-label^=\"Quantity of\"]",
+      "strategy": "aria-label",
+      "stability": "medium",
+      "matches": 1
+    },
+    "addToCartSelector": {
+      "selector": "button:visible:has-text(\"Add to cart\")",
+      "strategy": "text",
+      "stability": "medium",
+      "matches": 1
+    }
+  },
+  "uninspected": [
+    {
+      "section": "categories",
+      "reason": "92 categories beyond the configured limit of 8"
+    },
+    {
+      "section": "cart",
+      "reason": "Cart inspection not enabled by the admin (it adds one test product to the test session cart)"
+    },
+    {
+      "section": "checkout",
+      "reason": "Requires cart inspection to be enabled"
+    },
+    {
+      "section": "order confirmation",
+      "reason": "Cannot be inspected without placing an order, which discovery never does. Provide the confirmation selector from your sandbox or a manual order."
+    }
+  ],
+  "productPattern": "/p/",
+  "categoryPattern": "/c/",
+  "categoryLinks": [
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azae1tzz73856715qqas0/plastic-raw-materials"
+    },
+    {
+      "name": "Electrical",
+      "path": "/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical"
+    },
+    {
+      "name": "Hardware",
+      "path": "/c/cat_06gr2aza6nypn4saf2dfradynw/hardware"
+    },
+    {
+      "name": "Plumbing",
+      "path": "/c/cat_06gr2aza8xxmk3nayg4gqt578r/plumbing"
+    },
+    {
+      "name": "Agricultural Tools",
+      "path": "/c/cat_06gr2azaa1rr5c01z7xkfdcf9w/agricultural-tools"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaasvzn2asxj8ezcfcjg/auto-spare-parts"
+    },
+    {
+      "name": "Commercial Kitchen & Food Processing",
+      "path": "/c/cat_06gr2azaddxpd8v67kefmk55dw/commercial-kitchen-food-processing"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azadsswxdqmy9e2e1em28/packaging-machinery?type=cat_06gr2b3mkhvjh9x9j1m2ytnmv0"
+    },
+    {
+      "name": "Industrial Machinery & Equipment",
+      "path": "/c/cat_06gr2azadsw2q1d16y0m3hrz1w/industrial-machinery-equipment"
+    },
+    {
+      "name": "Home & Kitchen",
+      "path": "/c/cat_06gr2azae1x4v3gbyqj376xpmm/home-kitchen"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azae5y0f843sznt4d19mg/fitness-equipment?type=cat_06gr2b3qgnwzxc3tgjby83jzmc"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azae9rpk76wd52sbvfdpr/decorative-outdoor-lighting?type=cat_06gr2b3qn9s3b5tvamzhd3fgw4"
+    },
+    {
+      "name": "Weighing Scales",
+      "path": "/c/cat_06gr2azae9tv370ws1pea7sdjw/weighing-scales"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azae9wyf3440zxvbm1vqg/hygiene-pest-control-equipment"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza85sw5925wr131dpehm/house-wires-cables"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza85y4s5cftfwwksfbyr/modular-switches-sockets"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza89t39ek89agtcc66b4/mcb-rccb-isolators-distribution-boards"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza89wxnfwxtnnetg3bt4/changeover-switches-fuses"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza8dr97fm83z3094rh8g/led-lighting-bulbs-battens-panels"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza8dvknd26rx2gbh7yz8/fans-ceiling-table-wall"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza8dykddyfs4zcdfpze8/conduits-accessories"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza8hsysfbzwa7k9k49kc/cable-ties-glands-lugs-connectors"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza8hws7fzg7cevszzw8g/earthing-lightning-protection"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza8nr5759yk85sb9c270/electric-motors-starters-contactors"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza8ntykbkr5ryw3e49dw/stabilisers-ups-inverters-batteries"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza8ny6s3jfx85gvy1z54/solar-panels-accessories"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza8ssqzby0e9r31b2rsg/extension-boards-plugs"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza8swff7xx640r059m7w/electrical-testers-meters"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza8szdh84hhcm1dzwsv0/insulation-tapes-adhesives"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza8xts35csm2zsr0pwgw/doorbells-timers"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza6xxqdarcy4bh5yh1r4/fasteners"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza75t034e1yhh5c75e2r/hand-tools"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza75za16p265maajmyag/power-tools"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza79w9v1g5r5tyqjepxm/tool-accessories"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza7dskhfv0j1jhkqkcn4/measuring-layout-tools"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza7dy5f0aehxqc6d6yc0/locks-security-hardware"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza7hytq4dxqhg92k4hxw/hinges-fittings"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza7ntc95csg3bzhygstm/chains-wire-ropes"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza7nxbd1eqxw9zdx68cw/adhesives-sealants-tapes"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza7ss13enjgtwsjprpec/abrasives"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza7svv3cpdvder4s3hy0/welding-soldering"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza7syyxeep62h8f6wev4/paints-primers-painting-tools"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza7xt6h8179r2xzkw00m/ladders-scaffolding"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza7xx43b1q8tkvvbx5vc/storage-material-handling"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza81rk34adtdwwn2r8nm/safety-ppe"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza81vb33wp45mbnmt9bm/cleaning-tools"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza91rffe0pej32fcens4/cpvc-pipes-fittings"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza91w49ev2ejmx3vvzjw/upvc-pipes-fittings"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza91z313d26shqx6cmp0/pvc-swr-pipes-fittings"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza95t8k9x1mxxw039nag/ppr-pipes-fittings"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza95wzv89jrkpp9pvs3c/gi-pipes-fittings"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza99rvfbbd81g88nzvcw/hdpe-pipes-fittings"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza99vp901a8fwrb4syrc/ms-pipes-fittings"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza99yfxdbmdtp3xhjf2w/composite-pipes-fittings"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza9dsnncjhg74cgkgtm8/valves-for-pipes"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza9dwav7bx630fq02k0w/taps-faucets-showers"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza9dz47ab4ytsb76rm30/sanitaryware-wc-basins-urinals"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza9ht738fy7yd3vfhqkm/cisterns-flush-valves"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza9hwydczpg5x4xa1nwc/bathroom-accessories"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza9nr7525425fhgvrsew/water-tanks-plastic-steel"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza9ntwx52e29x4f79370/water-pumps-pressure-pumps"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza9ny2n91ve9gbzgt46m/water-heaters-geysers"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza9sscn03t6gzhyahh10/water-purifier-parts-filters"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza9swe72bjz2vb2qzvt8/drainage-floor-traps-gratings-gully-traps"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza9szdxex8pkxf4xymv8/hoses-connectors"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza9xtm75skhdkd0kcw00/solvent-cements-thread-seal-tapes-sealants"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2aza9xxeh8d1f1zbabagkr/plumbing-tools"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaa1v153tzhnj498ttm8/hand-tools-farm-garden"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaa1z1zev0x728t9p6y0/knapsack-power-sprayers"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaa5tcq7v9yyv8vyr1wm/drip-sprinkler-irrigation"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaa5xesaw913dwjqgeqr/garden-hoses-fittings"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaa9rxfck60jq2fyn6tc/agricultural-water-pumps"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaa9vm76bcp5xtc381j0/power-garden-tools"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaa9yc9a5r6d1yhnfdc0/seeders-planters"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaadshv4gevh1bjcna8m/harvesting-threshing-tools"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaadw8d5xzy9nyfx8wgr/crop-protection-fencing"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaadz219t4gyevkps4rw/grain-storage-solutions"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaahtb3edp7t78ngygd8/animal-husbandry-dairy-equipment"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaahx1bdfaz74m7h35ec/spare-parts-accessories"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaanr8n439ny8kvxc6yg/solar-agricultural-equipment"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaantz3eqx6fmmtb2vzg/farm-utility-products"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaany43em9vc6rz6gzrm/agricultural-implements-attachments"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaassaqchkbg93gdh1q8/irrigation-automation-controllers"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaasya38prwzdjg4htj4/two-wheeler"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azabnwtv0ng97b1ka1fe4/four-wheeler"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azacnrbkdz5gtcrke7mhr/electric-vehicle"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azadhrd59197kgm3s27pc/grinders-mixers-kneaders"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azadhvt93jyx7v31pfmcm/cutting-peeling-processing-machines"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azadhyhnfswm63vvz11m8/snack-sweet-bakery-machines"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azadnsgf698hkwktbj1nc/oil-juice-beverage-machines"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azadnw0qbvdh12x0j3agw/commercial-cooking-equipment"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azadnyykebnyfxhq38bq4/food-service-display-furniture"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azadsyk9frr1zb8dxmcyg/compressors-blowers-boilers"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azadxtqh7zfsk03qgbn8w/valves-hydraulics-controls"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azadxxc14vep3zcaa5pjw/machine-spares-components"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azae1rfv1w27v1qb5v9fg/industrial-site-machines"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azae1zgqencnqfyqk9v88/kitchenware-storage"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azae5v71cs2cn38sqp44c/home-utility-decor"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azae9z8k2s7vdh53thf68/cleaning-laundry"
+    },
+    {
+      "name": "",
+      "path": "/c/cat_06gr2azaedv714gm4f7rs3wxqc/disinfection-pest-control"
+    }
+  ],
+  "endedAt": "2026-11-28T10:21:21.487Z"
+}
