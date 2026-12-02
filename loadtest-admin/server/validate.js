@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { SCENARIOS } from './scenarios.js';
+import { codScenarioAllowed, codMaxUsers, COD_SCENARIO_ERROR } from '../lib/cod-policy.js';
 
 const ctl = /[\u0000-\u001f\u007f]/;
 const relPath = z.string().max(200).regex(/^\/[A-Za-z0-9\-._~\/%?=&]*$/, 'must be a relative path starting with /').refine((p) => !p.startsWith('//'), 'invalid path');
@@ -15,6 +16,7 @@ export const accountSchema = z.object({
   username: z.string().min(1).max(254).refine((s) => !ctl.test(s)),
   password: z.string().max(256).default(''),
   storageState: storageStateSchema.optional(),
+  sessionFile: z.string().regex(/^[A-Za-z0-9][\w.-]{0,80}\.json$/).optional(),   // the name of the saved session this account came from (shown in the dashboard and report; never a path)
 }).refine((a) => a.storageState || a.password.length > 0, { message: 'password is required unless a saved sign-in session (storageState) is provided', path: ['password'] });
 
 const evidenceSchema = z.object({
@@ -113,7 +115,9 @@ export function checkTarget(rawUrl, cfg) {
 /** COD order testing: approved staging + approved test accounts only, orders only on an explicitly enabled host, and never more users than the account list covers. */
 function checkCod(d, cfg) {
   const e = [];
-  if (d.users > cfg.maxCodUsers) e.push(`users: COD order testing is limited to ${cfg.maxCodUsers} users at a time (inventory and rate limits). Use fewer users.`);
+  if (!codScenarioAllowed(d.scenario)) e.push(`scenario: ${COD_SCENARIO_ERROR}`);
+  const maxCod = codMaxUsers(cfg.maxCodUsers);
+  if (d.users > maxCod) e.push(`users: COD order testing is limited to ${maxCod} users at a time (inventory and rate limits). Use fewer users.`);
   if (d.accounts.length === 0) return e;                       // no accounts: read-only readiness check, nothing can be ordered
   if (d.accounts.length < d.users) e.push(`accounts: not enough approved test accounts: ${d.users} users need ${d.users} different accounts but ${d.accounts.length} were provided. Stopped safely; add accounts or reduce the users.`);
   if (d.cod.stagingApproved !== true) e.push('cod.stagingApproved: confirm this is an approved STAGING environment with approved test accounts and test products before any order is placed');
@@ -152,6 +156,8 @@ function checkShop(d, cfg) {
 }
 
 export function validateRequest(body, cfg) {
+  // COD scenario rule first, so ANY scenario name (including ones that do not exist yet, e.g. penetration) gets the same clear refusal
+  if (body && body.journey === 'cod' && !codScenarioAllowed(body.scenario)) return { ok: false, errors: [`scenario: ${COD_SCENARIO_ERROR}`] };
   const parsed = buildSchema(cfg).safeParse(body);
   if (!parsed.success) return { ok: false, errors: parsed.error.issues.map((i) => `${i.path.join('.') || 'request'}: ${i.message}`) };
   const d = parsed.data;
@@ -159,7 +165,8 @@ export function validateRequest(body, cfg) {
   const t = checkTarget(d.targetUrl, cfg);
   if (!t.ok) errors.push(`targetUrl: ${t.error}`);
   const sc = SCENARIOS[d.scenario];
-  if (d.users < sc.min || d.users > sc.max) errors.push(`users: scenario "${d.scenario}" requires ${sc.min === sc.max ? sc.min : `${sc.min}-${sc.max}`} users`);
+  // COD runs use their own 1-5 user range (checked in checkCod); every other journey keeps the scenario's normal limits
+  if (d.journey !== 'cod' && (d.users < sc.min || d.users > sc.max)) errors.push(`users: scenario "${d.scenario}" requires ${sc.min === sc.max ? sc.min : `${sc.min}-${sc.max}`} users`);
   if (d.loginUrl) { const lu = checkTarget(d.loginUrl, cfg); if (!lu.ok) errors.push(`loginUrl: ${lu.error}`); }
   const needsAccounts = d.journey === 'login' || d.shop?.requireLogin || (d.journey === 'evidence' && d.evidence.requireLogin);
   if (needsAccounts && d.accounts.length < d.users) errors.push(`accounts: ${d.users} users need ${d.users} unique test accounts (got ${d.accounts.length})`);

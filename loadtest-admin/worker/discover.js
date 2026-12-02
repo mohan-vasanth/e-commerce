@@ -5,6 +5,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { performOtpLogin, sleep } from './session.js';
+import { cloudflareGate, CF_LABEL } from './cloudflare.js';
 
 const HELPER = path.join(path.dirname(fileURLToPath(import.meta.url)), 'page-helper.js');
 const PRICE = '(?:₹|Rs\\.?|INR|\\$|€|£)\\s?\\d[\\d,]*(?:\\.\\d+)?';
@@ -41,7 +42,11 @@ export async function discoverSite(browser, cfg, emit, signal) {
     const r = await page.goto(url, { waitUntil: 'load' });
     await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {});
     const st = r ? r.status() : 0;
-    if ((await challenged()) || st === 429 || st === 403) { R.auth.cloudflareChallenge = true; throw new Blocked(`Access restricted (HTTP ${st}${(await challenged()) ? ', bot challenge' : ''}) at ${new URL(url).pathname}`); }
+    // a Cloudflare verification is WAITED for (never clicked, refreshed or retried); when it does not succeed, discovery stops with the exact reason
+    const cf = await cloudflareGate(page, { resp: r, cfg: cfg.cloudflare, signal, onState: (s) => emit({ type: 'progress', section: 'homepage', status: 'running', reason: `Cloudflare verification: ${s.label}${s.manualWait ? ' (waiting for the authorized tester)' : ''}` }) });
+    if (cf.state !== 'none') R.cloudflare = { state: cf.state, label: CF_LABEL[cf.state], ok: cf.ok, reason: cf.reason, message: cf.message, waitedMs: cf.waitedMs, history: cf.history, diagnostics: cf.diagnostics || null, at: new Date().toISOString() };
+    if (!cf.ok) { R.auth.cloudflareChallenge = true; throw new Blocked(cf.message); }
+    if (st === 429 || st === 403) { R.auth.cloudflareChallenge = true; throw new Blocked(`Access restricted (HTTP ${st}) at ${new URL(url).pathname}`); }
     if (st >= 400) throw new Error(`HTTP ${st} at ${new URL(url).pathname}`);
     return r;
   };

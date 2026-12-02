@@ -43,7 +43,7 @@ export class Discovery {
     try {
       const w = await this.orch.ensureLocalWorker();
       const id = `D-${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}-${crypto.randomBytes(2).toString('hex')}`;
-      const config = { ...d, timeoutMs: d.timeoutSeconds * 1000 };
+      const config = { ...d, timeoutMs: d.timeoutSeconds * 1000, cloudflare: { waitMs: this.orch.cfg.cloudflareWaitSeconds * 1000, manual: !!d.headed, manualMs: this.orch.cfg.cloudflareManualMinutes * 60000 } };
       delete config.authorized; delete config.timeoutSeconds;
       const run = { id, w, finished: false, progress: [], report: null, status: 'running', error: null, cursor: 0, startedAt: new Date().toISOString(), host: new URL(d.targetUrl).hostname };
       const r = await fetch(`${w.url}/discover`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-worker-token': w.token }, body: JSON.stringify({ id, config }), signal: AbortSignal.timeout(15000) });

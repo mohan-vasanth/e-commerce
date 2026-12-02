@@ -25,6 +25,7 @@ export function startEvidenceShop({ delayMs = 0, mode = '' } = {}) {
     const body = () => new Promise((r) => { let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => r(b)); });
     const page = (inner) => send(200, `<html><body><header><nav><a href="/">Home</a> <a href="/c/cat_hardware/hardware">Hardware</a> <a href="/c/cat_el/electrical">Electrical</a> <a href="/c/cat_plumb/plumbing">Plumbing</a></nav><a href="/cart" aria-label="Cart">Cart</a></header><main>${inner}</main></body></html>`, setc);
     setTimeout(async () => {
+      if (String(mode).includes('cfFailed') && u.pathname === '/') { log.homeHits = (log.homeHits || 0) + 1; return send(200, '<html><head><title>Security check</title></head><body><h1>Security check</h1><div class="cf-turnstile"><iframe src="about:blank"></iframe></div><p>Verification failed. Please try again.</p></body></html>'); }
       if (u.pathname === '/') return page('<h1>Welcome</h1><a href="/c/cat_hardware/hardware">Hardware</a><h2>Featured</h2>');
       if (u.pathname.startsWith('/c/')) {
         const filter = u.searchParams.get('category');

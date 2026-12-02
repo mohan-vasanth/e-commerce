@@ -15,7 +15,8 @@ function meaning(rep) {
   if (rep.auth.guestCartAvailable === false) out.push({ tone: 'warn', text: `Your website needs customers to sign in (${rep.auth.method === 'email-otp' ? 'with an e-mail code' : rep.auth.method}) before using the cart. Browse tests will work. Cart and checkout tests need an approved test account.` });
   if (rep.auth.guestCartAvailable === true) out.push({ tone: 'ok', text: 'Guests can add to cart without signing in.' });
   if (rep.auth.turnstile) out.push({ tone: 'warn', text: 'The sign-in page uses Cloudflare Turnstile (bot check). Ask your team to allow the load-test machine or use a staging test key; this tool does not bypass it.' });
-  if (rep.blocked) out.push({ tone: 'bad', text: `Stopped early: ${rep.blocked}` });
+  if (rep.cloudflare) out.push({ tone: rep.cloudflare.ok ? 'ok' : 'bad', text: `Cloudflare verification: ${rep.cloudflare.label}. ${rep.cloudflare.ok ? rep.cloudflare.reason : rep.cloudflare.message}` });
+  if (rep.blocked && !(rep.cloudflare && !rep.cloudflare.ok)) out.push({ tone: 'bad', text: `Stopped early: ${rep.blocked}` });
   if (rep.cart?.inspected) out.push({ tone: 'ok', text: `Cart inspected: ${rep.cart.items.length} item(s), totals found: ${Object.keys(rep.cart.totals).join(', ') || 'none'}.` });
   if (rep.checkout?.inspected) out.push({ tone: 'ok', text: `Checkout inspected: ${rep.checkout.fields.length} fields (${rep.checkout.requiredFields.length} required), payment options: ${rep.checkout.paymentOptions.join(', ') || 'not recognised'}. No order was placed.` });
   return out;
@@ -70,6 +71,7 @@ export default function Discovery({ targetUrl, authorized, onApplied, locked, on
 
   const running = run && run.status === 'running';
   const rep = run?.report;
+  const nothingFound = !!rep && rep.products.length === 0 && rep.categories.filter((c) => !c.error).length === 0;   // e.g. a wrong or unreachable address: there is nothing to apply
   const last = {}; (run?.progress || []).forEach((p) => { last[p.section] = p; });
   const sections = rep ? rep.sections : Object.values(last).map((p) => ({ name: p.section, status: p.status, reason: p.reason }));
 
@@ -110,6 +112,13 @@ export default function Discovery({ targetUrl, authorized, onApplied, locked, on
       )}
 
       {rep && (<>
+        <div className="callout use-bar" style={{ position: 'sticky', bottom: 8, zIndex: 5 }}>
+          {nothingFound
+            ? <div className="err"><b>⚠ Nothing could be analyzed.</b> The website did not open, so there is nothing to apply. Check the website address in step 1 (it must be reachable and on the approved list), then press Analyze again.</div>
+            : applied || run.approvedAt
+            ? <div className="row between"><span className="ok"><b>✔ Settings saved and applied.</b> Your analysis is kept if you go back.</span><button className="btn primary" onClick={onNext}>Continue to Test setup →</button></div>
+            : <div className="row between"><span><b>Analysis finished.</b> Press this to apply what was found to your test.</span><button className="btn primary big" onClick={() => approve(true)}>✔ Use these settings</button></div>}
+        </div>
         <div className="tiles">
           <div className="tile"><strong>{rep.categories.filter((c) => !c.error).length}</strong><span>categories checked</span></div>
           <div className="tile"><strong>{rep.products.length}</strong><span>products found</span></div>
@@ -119,7 +128,7 @@ export default function Discovery({ targetUrl, authorized, onApplied, locked, on
         <div className="card"><h3>What this means</h3>
           <ul className="plain">{meaning(rep).map((m, i) => <li key={i} className={m.tone === 'ok' ? 'ok' : m.tone === 'bad' ? 'err' : 'warnline'}>{m.tone === 'ok' ? '✔ ' : '⚠ '}{m.text}</li>)}</ul>
           <div className="row">
-            <button className="btn primary big" onClick={() => approve(true)}>✔ Use these settings</button>
+            <button className="btn primary big" disabled={nothingFound} onClick={() => approve(true)}>✔ Use these settings</button>
             {applied || run.approvedAt ? <><span className="ok">Settings saved and applied.</span><button className="btn" onClick={onNext}>Continue to Test setup →</button></> : <span className="muted">Uses the reliable selectors found (fragile ones are left out). You can review them below.</span>}
           </div>
           {err && <ul className="err plain" role="alert">{err.map((e, i) => <li key={i}>{e}</li>)}</ul>}

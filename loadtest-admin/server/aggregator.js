@@ -1,4 +1,5 @@
 // Aggregates REAL events emitted by browser workers. No values are invented: empty stats are null.
+import { NavLog } from '../lib/nav-diagnostics.js';
 const pct = (arr, p) => {
   if (!arr.length) return null;
   const s = [...arr].sort((a, b) => a - b);
@@ -18,6 +19,8 @@ export class Aggregator {
     this.started = new Set(); this.closed = new Set(); this.loggedIn = new Set(); this.failedLogin = new Set();
     this.pageLoad = []; this.loginResp = []; this.loginTotal = [];
     this.cat = { auth_failure: 0, navigation_failure: 0, timeout: 0, browser_crash: 0, unresponsive: 0, other: 0, worker_lost: 0, functional_failure: 0, bot_protection: 0, cart_total_mismatch: 0 };
+    this.nav = new NavLog();   // per-page navigation timings, status codes and classified navigation failures
+    this.cloudflare = [];   // Cloudflare verification results (state, reason, safe diagnostics, screenshot for failures)
     this.postLogin = 0; // failures that happened after a successful login (crash/freeze while holding session)
     this.errors = []; this.errorGroups = new Map();
     this.series = []; this.lastSample = { pl: 0, lt: 0 };
@@ -28,6 +31,14 @@ export class Aggregator {
     const id = e.sessionId;
     switch (e.type) {
       case 'started': this.started.add(id); break;
+      case 'cloudflare': {
+        if (this.cloudflare.length >= 12) break;
+        const shots = this.cloudflare.filter((c) => c.diagnostics && c.diagnostics.screenshot).length;
+        const d = e.diagnostics ? { ...e.diagnostics } : null; if (d && d.screenshot && shots >= 3) delete d.screenshot;   // keep at most 3 screenshots per run
+        this.cloudflare.push({ sessionId: id, state: e.state, label: e.label, ok: !!e.ok, reason: e.reason || '', message: e.message || '', waitedMs: e.waitedMs || 0, manualWait: !!e.manualWait, history: e.history || [], diagnostics: d, at: e.at || new Date(e.t || Date.now()).toISOString() });
+        break;
+      }
+      case 'nav': this.nav.add({ ...e, sessionId: id }); break;
       case 'skipped': this.skipped.add(id); break;
       case 'step': {
         const st = (this.steps[e.step] ||= { ms: [], ok: 0, fail: 0 });
@@ -82,11 +93,16 @@ export class Aggregator {
 
   get active() { let n = 0; for (const s of this.started) if (!this.closed.has(s)) n++; return n; }
 
+  /** Full results including screenshots (served on demand and stored in the report). */
+  cloudflareFull() { return this.cloudflare.map((c) => ({ ...c })); }
+
   snapshot() {
     const shop = this.mode === 'shopping';
     const successful = shop ? this.journeysOk : this.loggedIn.size, failed = shop ? this.journeysFailed : this.failedLogin.size;
     const attempts = successful + failed + (shop ? this.journeysUnverified : 0);
     return {
+      navigationDiagnostics: this.nav.summary(),
+      cloudflare: this.cloudflare.map((c) => ({ ...c, diagnostics: c.diagnostics ? { ...c.diagnostics, screenshot: undefined, hasScreenshot: !!c.diagnostics.screenshot } : null })),
       counts: {
         started: this.started.size, active: this.active, successful, failed, attempts, usersReported: shop ? this.usersReported.size : attempts,
         crashes: this.cat.browser_crash + this.browserDisconnects, timeouts: this.cat.timeout, navFailures: this.cat.navigation_failure,

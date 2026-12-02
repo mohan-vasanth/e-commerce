@@ -5,6 +5,8 @@ export const fmtMs = (v) => (v == null ? '-' : v >= 1000 ? `${(v / 1000).toFixed
 export const fmtT = (t) => new Date(t).toLocaleTimeString();
 export const pctOrDash = (v) => (v == null ? '-' : `${v}%`);
 
+/** Stored status UNVERIFIED is shown to people as NOT VERIFIED. */
+export const statusText = (s) => (s === 'UNVERIFIED' ? 'NOT VERIFIED' : s);
 export function Tile({ label, value, tone, hint }) { return <div className={`metric ${tone || ''}`} title={hint}><span>{label}</span><strong>{value}</strong></div>; }
 
 export function Chart({ title, data, lines, note, unit }) {

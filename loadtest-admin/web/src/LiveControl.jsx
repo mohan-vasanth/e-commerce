@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { call } from './api.js';
-import { Tile, fmtMs } from './ui.jsx';
+import { Tile, fmtMs, statusText } from './ui.jsx';
 
 const ago = (t, now) => (t ? (now - t < 1500 ? 'just now' : `${Math.round((now - t) / 1000)}s ago`) : '-');
 const pageName = (url) => { try { const p = new URL(url).pathname; if (p === '/' || !p) return 'Homepage'; if (/\/p\//.test(p)) return 'Product page'; if (/\/c\//.test(p)) return 'Category'; if (/cart/.test(p)) return 'Cart'; if (/checkout/.test(p)) return 'Checkout'; if (/\/order\/.*placed/.test(p)) return 'Order placed'; if (/orders/.test(p)) return 'My Orders'; if (/sign|login/.test(p)) return 'Sign in'; return p.split('/').filter(Boolean).slice(0, 2).join(' / '); } catch { return '-'; } };
@@ -21,7 +21,7 @@ export function JourneyRail({ sessions, runLive }) {
         const bad = j.find((x) => ['FAILED', 'BLOCKED', 'UNVERIFIED'].includes(x.status)); const completed = c.journeyDone === 'COMPLETED';
         return (
           <div key={s.id} className={`jcard ${bad ? 'bad' : completed ? 'good' : ''}`}>
-            <div className="row between"><b>{s.id}</b><span className={`jchip ${completed ? 'COMPLETED' : bad ? bad.status : cur ? 'RUNNING' : 'WAITING'}`}>{completed ? 'COMPLETED' : bad ? bad.status : cur ? 'RUNNING' : s.status === 'finished' ? 'COMPLETED' : 'WAITING'}</span></div>
+            <div className="row between"><b>{s.id}</b><span className={`jchip ${completed ? 'COMPLETED' : bad ? bad.status : cur ? 'RUNNING' : 'WAITING'}`}>{completed ? 'COMPLETED' : bad ? statusText(bad.status) : cur ? 'RUNNING' : s.status === 'finished' ? 'COMPLETED' : 'WAITING'}</span></div>
             <div className="bar small"><div style={{ width: `${Math.round((done / j.length) * 100)}%` }} /></div>
             <div className="muted small">{done} of {j.length} steps passed · last activity {ago(s.lastActivity, now)}</div>
             <div className="jfacts">
@@ -34,7 +34,7 @@ export function JourneyRail({ sessions, runLive }) {
               <div><span>Order ID</span><b>{c.orderId || '-'}</b></div>
               <div><span>Order status</span><b>{c.orderStatus || '-'}</b></div>
             </div>
-            <ol className="jsteps">{j.map((x, i) => <li key={i} className={`jstep ${x.status}`} title={x.at ? new Date(x.at).toLocaleTimeString() : 'not reached'}><span className="jn">{i + 1}</span><span className="jl">{x.label}</span><span className={`jchip ${x.status}`}>{x.status}</span></li>)}</ol>
+            <ol className="jsteps">{j.map((x, i) => <li key={i} className={`jstep ${x.status}`} title={x.at ? new Date(x.at).toLocaleTimeString() : 'not reached'}><span className="jn">{i + 1}</span><span className="jl">{x.label}</span><span className={`jchip ${x.status}`}>{statusText(x.status)}</span></li>)}</ol>
             {s.error && <div className="err small">{s.error}</div>}
           </div>);
       })}</div>
@@ -71,7 +71,78 @@ export function LiveMetrics({ run, counts }) {
         <Tile label="Test machine RAM" value={peak('memPct')} />
         <Tile label="Browser processes" value={run?.procs?.browsers ?? 0} hint={`${run?.procs?.sessionsOpen ?? 0} open pages`} />
       </div>
-      <div className="row small" style={{ marginTop: 6 }}>{w.map((x) => <span key={x.id} className={`jchip ${x.state === 'lost' ? 'FAILED' : x.state === 'finished' ? 'COMPLETED' : 'RUNNING'}`}>Worker {x.id}: {x.state}{x.browsers != null ? ` · ${x.browsers} browser(s)` : ''}</span>)}</div>
+      <WorkerTable workers={w} />
+    </div>
+  );
+}
+
+/** One row per browser worker (machine), straight from what that worker reports. Totals above are the sum of these rows. */
+export function WorkerTable({ workers }) {
+  if (!workers || !workers.length) return null;
+  const tone = { running: 'RUNNING', degraded: 'BLOCKED', lost: 'FAILED', finished: 'COMPLETED' };
+  const pct = (v) => (v == null ? '-' : `${v}%`);
+  return (
+    <div className="card" id="live-workers"><h3>Browser workers <span className="muted small">({workers.length} {workers.length === 1 ? 'machine' : 'machines'}; each number is reported by that worker)</span></h3>
+      <div className="scroll"><table className="sess"><thead><tr><th>Worker</th><th>Status</th><th>Users (now / max)</th><th>Browsers</th><th>Open pages</th><th>CPU</th><th>RAM</th><th>HTTP requests</th><th>Journeys ok / failed</th><th>Last report</th></tr></thead><tbody>
+        {workers.map((x) => <tr key={x.id} className={x.state === 'lost' ? 'rowbad' : ''}><td><b>{x.id}</b>{x.hostname ? <div className="muted small">{x.hostname}</div> : null}</td><td><span className={`jchip ${tone[x.state] || 'WAITING'}`}>{x.state}</span>{x.failures ? <span className="muted small"> {x.failures} missed poll(s)</span> : null}</td>
+          <td>{x.assigned} / {x.capacity ?? '-'}</td><td>{x.browsers ?? '-'}</td><td>{x.sessionsOpen ?? '-'}</td><td>{pct(x.cpuPct)}</td><td>{pct(x.memPct)}</td><td>{x.requests}</td><td>{x.journeysOk} / {x.journeysFailed}</td>
+          <td>{x.lastSeenMs == null ? '-' : x.lastSeenMs < 2500 ? 'just now' : `${Math.round(x.lastSeenMs / 1000)}s ago`}{x.rttMs != null ? <span className="muted small"> · {x.rttMs} ms</span> : null}</td></tr>)}
+      </tbody></table></div>
+    </div>
+  );
+}
+
+/** Cloudflare verification: each state shown separately with its exact reason; diagnostics and the screenshot (no cookies, tokens or credentials) are one click away. */
+export function CloudflarePanel({ runId, running = false, items: given = null }) {
+  const [items, setItems] = useState(given);
+  useEffect(() => {
+    if (given) { setItems(given); return undefined; }
+    if (!runId) return undefined; let dead = false;
+    const load = async () => { try { const r = await call('GET', `/api/loadtests/${runId}/cloudflare`); if (!dead) setItems(r.cloudflare); } catch { /* not ready */ } };
+    load(); const t = running ? setInterval(load, 4000) : null; return () => { dead = true; if (t) clearInterval(t); };
+  }, [runId, running, given]);
+  if (!items || !items.length) return null;
+  const bad = items.filter((c) => !c.ok), first = bad[0] || items[0];
+  return (
+    <div className={`card ${bad.length ? 'cf-bad' : 'cf-ok'}`} id="cloudflare">
+      <h3>{bad.length ? '⛔' : '✔'} Cloudflare verification: {first.label}</h3>
+      {bad.length > 0
+        ? <p className="err" style={{ whiteSpace: 'normal' }}><b>The shopping journey was stopped.</b> {first.message}</p>
+        : <p className="ok small">The website showed a verification and it completed successfully. The test continued by itself; nothing was clicked, refreshed or bypassed.</p>}
+      <div className="scroll"><table className="sess"><thead><tr><th>User</th><th>State</th><th>When</th><th>Waited</th><th>What happened</th></tr></thead><tbody>
+        {items.map((c, i) => <tr key={i}><td>{c.sessionId}</td><td><span className={`jchip ${c.ok ? 'PASS' : c.state === 'pending' ? 'BLOCKED' : 'FAILED'}`}>{c.label}</span></td><td>{new Date(c.at).toLocaleTimeString()}</td><td>{Math.round((c.waitedMs || 0) / 1000)} s{c.manualWait ? ' (for the authorized tester)' : ''}</td><td style={{ whiteSpace: 'normal' }}>{c.ok ? c.reason : c.reason}</td></tr>)}
+      </tbody></table></div>
+      {items.filter((c) => c.diagnostics).map((c, i) => (
+        <details key={i}><summary>Diagnostics for {c.sessionId}: {c.label}</summary>
+          <pre className="small" style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify({ ...c.diagnostics, screenshot: undefined, hasScreenshot: undefined }, null, 2)}</pre>
+          {c.diagnostics.screenshot ? <img className="vid" src={c.diagnostics.screenshot} alt="Screenshot of the verification page" style={{ maxWidth: 520 }} /> : c.diagnostics.hasScreenshot ? <p className="muted small">The screenshot loads when the test finishes.</p> : null}
+        </details>))}
+      <p className="muted small">Cloudflare is never bypassed. If it keeps rejecting the test browser, AsureMart must give this machine authorized staging access: <code>docs/AUTHORIZED-STAGING-ACCESS.md</code>. In Visible windows mode an authorized tester can complete a check by hand; the test waits and never touches it.</p>
+    </div>
+  );
+}
+
+/** Health of every worker machine BEFORE a run (and while idle): reachable, CPU, RAM, free browser slots and active users. Refreshes every 5 s. */
+export function WorkersPanel({ browser = 'headless' }) {
+  const [w, setW] = useState(null); const [err, setErr] = useState('');
+  useEffect(() => {
+    let dead = false; const load = async () => { try { const r = await call('GET', `/api/workers/health?mode=${browser === 'headed' ? 'headed' : 'headless'}`); if (!dead) { setW(r.workers); setErr(''); } } catch (e) { if (!dead) setErr(e.message); } };
+    load(); const t = setInterval(load, 5000); return () => { dead = true; clearInterval(t); };
+  }, [browser]);
+  if (err) return <div className="card"><p className="muted small">Worker health unavailable: {err}</p></div>;
+  if (!w) return null;
+  const tone = { ok: 'PASS', down: 'FAILED', unauthorized: 'FAILED', 'no-browser': 'FAILED', busy: 'BLOCKED', overloaded: 'BLOCKED', 'no-capacity': 'BLOCKED' };
+  const slots = w.reduce((n, x) => n + (x.usable ? x.maxSessions : 0), 0);
+  return (
+    <div className="card" id="worker-health"><div className="row between"><h3>Browser workers <span className="muted small">({w.length} {w.length === 1 ? 'machine' : 'machines'})</span></h3><span className="muted small">{slots} browser slot(s) free across healthy workers</span></div>
+      <div className="scroll"><table className="sess"><thead><tr><th>Worker</th><th>Health</th><th>CPU</th><th>RAM</th><th>Free browser slots</th><th>Active users</th><th>Chromium</th><th>Live video</th><th>Latency</th></tr></thead><tbody>
+        {w.map((x) => <tr key={x.id}><td><b>{x.id}</b><div className="muted small">{x.hostname || (x.kind === 'local' ? 'this machine' : '-')}</div></td>
+          <td><span className={`jchip ${tone[x.state] || 'WAITING'}`}>{x.state === 'ok' ? 'healthy' : x.state}</span>{x.reason ? <div className="muted small" style={{ whiteSpace: 'normal' }}>{x.reason}</div> : null}</td>
+          <td>{x.cpuPct == null ? '-' : `${x.cpuPct}%`}</td><td>{x.memPct == null ? '-' : `${x.memPct}%`}{x.freeMb != null ? <div className="muted small">{x.freeMb} MB free</div> : null}</td>
+          <td>{x.usable ? x.maxSessions : 0}{x.reportedMaxSessions != null && x.reportedMaxSessions !== x.maxSessions ? <span className="muted small"> (reports {x.reportedMaxSessions})</span> : null}</td><td>{x.activeUsers ?? '-'}</td>
+          <td>{x.browserInstalled == null ? '-' : x.browserInstalled ? 'installed' : 'missing'}</td><td>{x.liveVideo == null ? '-' : x.liveVideo ? 'yes' : 'screenshots only'}</td><td>{x.rttMs == null ? '-' : `${x.rttMs} ms`}</td></tr>)}
+      </tbody></table></div>
+      <p className="muted small">A worker that is down, rejects the token, is busy or overloaded gets no browsers. Tests only start when the healthy workers can host every requested browser.</p>
     </div>
   );
 }
@@ -91,7 +162,7 @@ export function ApiMonitor({ runId, running, users }) {
         <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status"><option value="">All statuses</option><option value="2xx">2xx</option><option value="3xx">3xx</option><option value="4xx">4xx</option><option value="5xx">5xx</option><option value="401">401</option><option value="403">403</option><option value="failed">Failed</option></select>
         <input placeholder="Filter endpoint..." value={q} onChange={(e) => setQ(e.target.value)} />
         <label className="check inl"><input type="checkbox" checked={failed} onChange={(e) => setFailed(e.target.checked)} /> Failures only</label></div></div>
-      <p className="muted small">{data?.note || 'Waiting for the first requests...'}</p>
+      <p className="muted small">{data?.note || 'Waiting for the first requests...'}{data?.dropped ? ` ${data.dropped} older request(s) scrolled out of this window before they could be listed (they are still counted in the totals).` : ''}</p>
       <div className="scroll" style={{ maxHeight: 340 }}><table className="sess apitbl"><thead><tr><th>Time</th><th>User</th><th>Method</th><th>Endpoint</th><th>Status</th><th>Time (ms)</th><th>Result</th></tr></thead><tbody>
         {(data?.requests || []).map((r) => <tr key={`${r.user}-${r.seq}`} className={r.ok ? '' : 'rowbad'}><td>{new Date(r.t).toLocaleTimeString()}</td><td>{r.user || '-'}</td><td>{r.method}</td><td title={r.path} style={{ whiteSpace: 'normal', wordBreak: 'break-all' }}>{r.path}</td><td>{r.status || 'failed'}</td><td>{r.ms ?? '-'}</td><td>{r.ok ? <span className="jchip PASS">OK</span> : <span className="jchip FAILED">FAILED</span>}</td></tr>)}
         {data && !data.requests.length && <tr><td colSpan="7" className="muted">No requests match.</td></tr>}</tbody></table></div>

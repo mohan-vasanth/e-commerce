@@ -6,7 +6,7 @@ export const SCENARIOS = {
   gradual:   { label: 'Gradual (100-1000 users, 10 steps)', min: 100, max: 1000, defaults: { users: 100, rampUpMinutes: 10, durationMinutes: 10 } },
   threshold: { label: 'Threshold (add users step by step until the site shows strain)', min: 4, max: 1000, defaults: { users: 50, rampUpMinutes: 2.5, durationMinutes: 1 } },
   spike:     { label: 'Spike (10% baseline, then sudden surge)', min: 10, max: 1000, defaults: { users: 100, rampUpMinutes: 2, durationMinutes: 5 } },
-  stability: { label: 'Stability (hold load over time)', min: 1, max: 1000, defaults: { users: 100, rampUpMinutes: 5, durationMinutes: 30 } },
+  stability: { label: 'Stability (hold load over time)', min: 1, max: 1000, defaults: { users: 3, rampUpMinutes: 0.5, durationMinutes: 2 } },   // short first test; raise users and minutes for longer holds
 };
 
 /** Returns start offsets (ms from test start) for each of `users` sessions. */

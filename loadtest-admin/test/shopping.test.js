@@ -35,7 +35,7 @@ describe.skipIf(!browserInstalled())('shopping journey (real browsers)', () => {
   }, 60000);
 
   it('3 customers browse, add to cart, verify cart totals, checkout and place exactly one sandbox order each', async () => {
-    const r = await agent.post('/api/loadtests').set(H).send(body()).expect(202);
+    const r = await agent.post('/api/loadtests').set(H).send(body()); expect(r.status, JSON.stringify(r.body)).toBe(202);
     const st = await waitDone(r.body.id);
     expect(st.status).toBe('completed');
     expect(st.counts.failed).toBe(0); expect(st.counts.crashes).toBe(0);
@@ -48,6 +48,7 @@ describe.skipIf(!browserInstalled())('shopping journey (real browsers)', () => {
     expect(['PASS', 'FAIL']).toContain(st.result);
     const rep = await agent.get(`/api/loadtests/${r.body.id}/report?format=json`).expect(200);
     expect(rep.body.funnel.orders).toBe(3);
+    const nd = rep.body.navigationDiagnostics; expect(nd.total).toBeGreaterThanOrEqual(3); expect(nd.pages.find((p) => p.path === '/')).toMatchObject({ failed: 0, statuses: { 200: expect.any(Number) } }); expect(nd.pages.find((p) => p.path === '/').avgMs).toBeGreaterThan(0);   // real per-page timings and status codes from the browsers
     expect(JSON.stringify(rep.body)).not.toContain('4242424242424242');
     const html = await agent.get(`/api/loadtests/${r.body.id}/report?format=html`).expect(200);
     expect(html.text).toContain('Shopping funnel');

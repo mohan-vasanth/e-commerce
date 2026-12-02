@@ -13,7 +13,7 @@ export class HttpStats {
   log(e) {
     let path = ''; try { const u = new URL(e.url); path = u.pathname.slice(0, 160); } catch { return; }
     this.recent.push({ seq: ++this.seq, t: Date.now(), sid: e.sid || '', method: e.method || 'GET', path, status: e.status || 0, ms: e.ms > 0 ? Math.round(e.ms) : null, ok: !e.failed && e.status > 0 && e.status < 400, failed: !!e.failed, target: e.target, type: e.type || '' });
-    if (this.recent.length > 1500) this.recent.splice(0, this.recent.length - 1500);
+    if (this.recent.length > 3000) this.recent.splice(0, this.recent.length - 3000);
   }
   recentSince(seq) { return this.recent.filter((r) => r.seq > seq); }
 

@@ -121,3 +121,11 @@ table.codlive th,table.codlive td{font-size:.78rem}
 .apitbl tr.rowbad{background:rgba(220,38,38,.12)}.apitbl td,.apitbl th{font-size:.78rem}
 label.check.inl{display:inline-block;margin:0}
 .live-dot.shot{background:#475569}
+
+.sessbox{border:1px dashed var(--line);border-radius:10px;padding:10px;margin:8px 0}.sessrow{padding:6px 0;border-top:1px solid var(--line)}.sessrow:first-of-type{border-top:0}
+
+.callout{border:1px solid #d97706;background:rgba(217,119,6,.08);border-radius:10px;padding:10px 12px;margin:8px 0}.callout ol{margin:4px 0 4px 18px}.callout p{margin:6px 0}
+
+.cf-bad{border-color:#dc2626}.cf-ok{border-color:#16a34a}
+
+.use-bar{background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.18)}

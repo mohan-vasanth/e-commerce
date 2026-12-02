@@ -41,7 +41,7 @@ describe.skipIf(!browserInstalled())('HTTP request metrics (real browsers)', () 
   let shop, agent, orch; const H = { 'x-requested-with': 'loadtest-admin' };
   const wait = async (id) => { for (let i = 0; i < 150; i++) { const r = await agent.get(`/api/loadtests/${id}/status`); if (['completed', 'failed', 'stopped'].includes(r.body.status)) return r.body; await new Promise((x) => setTimeout(x, 1000)); } throw new Error('timeout'); };
   beforeAll(async () => {
-    shop = await startFixtureShop({ delayMs: 100 });
+    shop = await startFixtureShop({ delayMs: 100, brokenImage: true });
     const made = createApp(loadConfig({ JWT_SECRET: 'j'.repeat(24), ADMIN_USER: 'admin', ADMIN_PASSWORD: 'pass-1234', ALLOWED_TARGET_HOSTS: '127.0.0.1', DB_FILE: ':memory:' }));
     orch = made.orch; agent = request.agent(made.app); await agent.post('/api/auth/login').set(H).send({ username: 'admin', password: 'pass-1234' }).expect(200);
   }, 60000);

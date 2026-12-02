@@ -2,6 +2,9 @@
 // Every timing is measured in the live browser. Orders are only placed when the server explicitly enabled
 // sandbox order placement for this run, and at most ONCE per customer (the place-order click is never retried).
 import { performLogin, scrub, categorize, sleep, visible } from './session.js';
+import { cloudflareGate, cfEventPayload } from './cloudflare.js';
+import { classifyNavFailure } from '../lib/nav-diagnostics.js';
+import os from 'node:os';
 
 const NAV_STEPS = new Set(['homepage', 'category', 'listing', 'product', 'cart', 'checkout']);
 const DEPTH = { browse: 0, cart: 1, checkout: 2, order: 3 };
@@ -26,7 +29,7 @@ export async function runShoppingSession(browser, spec, cfg, emit, run) {
       // Orders are placed only in the first journey; later iterations stop at the order summary (no order created).
       const mayOrder = iter === 0 && shop.depth === 'order';
       const ok = await journey(browser, spec, cfg, shop, Math.min(depth, mayOrder ? 3 : 2), iter, mayOrder, ev, run);
-      if (ok === 'disconnected') break;
+      if (ok === 'disconnected' || ok === 'blocked') break;   // a Cloudflare block is never retried: the user's session ends here
       if (Date.now() >= run.endAt) break;
       await sleep(Math.min(cfg.thinkTimeMs ?? 1000, Math.max(0, run.endAt - Date.now())));
     }
@@ -46,7 +49,24 @@ async function journey(browser, spec, cfg, shop, depth, iter, mayOrder, ev, run)
   class Check extends Error { constructor(cat, msg) { super(msg); this.cat = cat; } }
   const need = (cond, msg, cat = 'functional_failure') => { if (!cond) throw new Check(cat, msg); };
   const goto = async (url) => {
-    const r = await page.goto(url, { waitUntil: 'load' });
+    // evidence for the navigation diagnostics (observed only; the original error below is rethrown unchanged)
+    const navPath = (() => { try { return new URL(url).pathname.slice(0, 120) || '/'; } catch { return '/'; } })(), t0 = Date.now(); let got = null; const failures = [];
+    const onResp = (x) => { try { if (x.request().isNavigationRequest() && x.frame() === page.mainFrame()) got = x.status(); } catch { /* page gone */ } };
+    const onFail = (q) => { try { if (q.isNavigationRequest()) failures.push((q.failure() && q.failure().errorText) || 'failed'); } catch { /* page gone */ } };
+    page.on('response', onResp); page.on('requestfailed', onFail);
+    let r;
+    try { r = await page.goto(url, { waitUntil: 'load' }); }
+    catch (err) {
+      const msg = String((err && err.message) || err), ms = Date.now() - t0, memPct = Math.round((1 - os.freemem() / os.totalmem()) * 100);
+      const d = classifyNavFailure({ errorText: msg, status: got, timedOut: /timeout/i.test(msg), gotResponse: got != null, ms, timeoutMs: cfg.timeoutMs, memPct, requestFailures: failures });
+      ev('nav', { path: navPath, ok: false, status: got, ms, kind: d.kind, evidence: d.evidence, errorText: msg.slice(0, 200) });
+      throw err;
+    } finally { page.off('response', onResp); page.off('requestfailed', onFail); }
+    ev('nav', { path: navPath, ok: !!(r && r.status() < 400), status: r ? r.status() : null, ms: Date.now() - t0, ...(r && r.status() >= 400 ? (() => { const d = classifyNavFailure({ status: r.status(), ms: Date.now() - t0, timeoutMs: cfg.timeoutMs }); return { kind: d.kind, evidence: d.evidence }; })() : {}) });
+    // a verification page is WAITED for (never clicked, refreshed or retried); if it does not succeed the journey stops with the exact reason
+    const cf = await cloudflareGate(page, { resp: r, cfg: cfg.cloudflare, signal: run.signal, onState: (s) => track({ action: `Cloudflare verification: ${s.label}${s.manualWait ? ' (waiting for the authorized tester)' : ''}` }) });
+    if (cf.state !== 'none') ev('cloudflare', cfEventPayload(cf, spec.id));
+    if (!cf.ok) { const e = new Check('bot_protection', cf.message); throw e; }
     need(r && r.status() < 400, `HTTP ${r ? r.status() : 'no response'} for ${new URL(url).pathname}`, 'navigation_failure');
   };
 
@@ -61,7 +81,7 @@ async function journey(browser, spec, cfg, shop, depth, iter, mayOrder, ev, run)
     // optional: the site's real authentication flow
     if (shop.requireLogin) {
       const lr = await performLogin(page, spec, { ...cfg, ...cfg.login }, (n) => { step = n; const i = STEP_INFO[n]; if (i) track({ section: i[0], action: i[1] }); });
-      if (!lr.ok) return fail(lr.category, lr.message);
+      if (!lr.ok) { if (lr.cloudflare) ev('cloudflare', cfEventPayload(lr.cloudflare, spec.id)); return fail(lr.category, lr.message); }
       ev('login_ok_info', { loginTotalMs: lr.loginTotalMs });
     }
 
@@ -170,7 +190,7 @@ async function journey(browser, spec, cfg, shop, depth, iter, mayOrder, ev, run)
     const cat = err.cat || categorize(err);
     const cause = ordered && step === 'order' ? ' (order was submitted; outcome unverified; not retried)' : '';
     fail(cat === 'other' && err.cat ? err.cat : cat, `${err.message}${cause}`);
-    return /closed|disconnected/i.test(String(err.message)) ? 'disconnected' : false;
+    return /closed|disconnected/i.test(String(err.message)) ? 'disconnected' : cat === 'bot_protection' ? 'blocked' : false;
   } finally {
     try { if (run.unregister) run.unregister(spec.id); if (context) await context.close(); } catch { /* browser may be gone */ }
     if (video && run.recorded) { try { const f = await video.path(); if (iter === 0 || failed) run.recorded(spec.id, f, { failed, journey: iter + 1 }); else run.discardRecording && run.discardRecording(f); } catch { /* no video */ } }

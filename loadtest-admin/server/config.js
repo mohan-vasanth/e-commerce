@@ -28,7 +28,13 @@ export function loadConfig(env = process.env) {
     // Remote workers for distributed execution: WORKER_URLS=http://10.0.0.5:4001,http://10.0.0.6:4001
     workerUrls: (env.WORKER_URLS || '').split(',').map((s) => s.trim()).filter(Boolean),
     workerToken: env.WORKER_TOKEN || '',
+    // Optional one token per worker, in the same order as WORKER_URLS (a worker without its own entry uses WORKER_TOKEN)
+    workerTokens: (env.WORKER_TOKENS || '').split(',').map((s) => s.trim()),
     workerMaxSessions: env.WORKER_MAX_SESSIONS || '',
+    // How long a legitimate Cloudflare verification is waited for (self-completing checks), and how long an authorized tester gets to complete one by hand in Visible windows mode
+    cloudflareWaitSeconds: Number(env.CLOUDFLARE_WAIT_SECONDS || 45), cloudflareManualMinutes: Number(env.CLOUDFLARE_MANUAL_MINUTES || 5),
+    // Saved sign-in sessions made by scripts/save-session.mjs (never committed; contents are never shown or logged)
+    sessionsDir: path.resolve(env.SESSIONS_DIR || path.join(root, 'sessions')),
     localWorker: env.LOCAL_WORKER !== 'false',
     secureCookies: env.COOKIE_SECURE === 'true',
     // Threshold test: stop adding users when any limit is crossed

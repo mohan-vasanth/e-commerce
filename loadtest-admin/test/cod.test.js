@@ -21,7 +21,7 @@ describe.skipIf(!browserInstalled())('COD order + cancellation (real browsers)',
   let A, orch; const shops = []; const extraOrchs = [];
   const wait = async (agent, id) => { for (let i = 0; i < 240; i++) { const r = await agent.get(`/api/loadtests/${id}/status`); if (['completed', 'failed', 'stopped'].includes(r.body.status)) return r.body; await new Promise((x) => setTimeout(x, 1000)); } throw new Error('timeout'); };
   const accountsOf = (n) => { const map = {}, list = []; for (let i = 1; i <= n; i++) { map[`u${i}@t.test`] = `pw${i}`; list.push({ username: `u${i}@t.test`, password: `pw${i}` }); } return { map, list }; };
-  const body = (url, o = {}) => ({ journey: 'cod', scenario: 'custom', targetUrl: url, users: 1, mode: 'headless', rampUpMinutes: 0, durationMinutes: 0.5, timeoutSeconds: 20, authorized: true, recording: 'off', loginMode: 'password', cod: { navLabel: 'Electrical', stagingApproved: true }, ...o });
+  const body = (url, o = {}) => ({ journey: 'cod', scenario: 'low', targetUrl: url, users: 1, mode: 'headless', rampUpMinutes: 0, durationMinutes: 0.5, timeoutSeconds: 20, authorized: true, recording: 'off', loginMode: 'password', cod: { navLabel: 'Electrical', stagingApproved: true }, ...o });
   const go = async (agent, shopOpts = {}, n = 1, over = {}) => {
     const { map, list } = accountsOf(shopOpts.noAccounts ? 0 : n); const shop = await startCodShop({ delayMs: 30, accounts: accountsOf(n).map, ...shopOpts }); shops.push(shop);
     const res = await agent.post('/api/loadtests').set(H).send({ ...body(shop.url, { users: n, accounts: shopOpts.noAccounts ? [] : list }), ...over });
@@ -139,7 +139,7 @@ describe.skipIf(!browserInstalled())('COD order + cancellation (real browsers)',
     expect(t.res.status).toBe(202); expect(t.m.mode).toBe('readiness'); expect(t.m.verdict).toBe('BLOCKED');
     for (const id of ['discovery', 'eligibility', 'details']) expect(t.step(t.m, id).status).toBe('PASS');
     for (const id of ['add_to_cart', 'cod_available', 'place_order', 'verify_order', 'cancel_order', 'verify_cancel']) expect(t.step(t.m, id).status).toBe('SKIPPED');
-    expect(t.m.blockedReason).toMatch(/No approved staging test account/); expect(t.shop.log.adds).toEqual([]); expect(t.shop.log.logins).toEqual([]); expect(t.shop.log.orders).toEqual([]);
+    expect(t.m.blockedReason).toMatch(/No approved staging test account/); expect(t.m.blockedReason).toMatch(/normal Chrome\/Edge does not count/); expect(t.m.blockedReason).toMatch(/never copied from your normal browser/); expect(t.m.blockedReason).toMatch(/save-session\.mjs/); expect(t.shop.log.adds).toEqual([]); expect(t.shop.log.logins).toEqual([]); expect(t.shop.log.orders).toEqual([]);
     expect(t.shot(t.m, 'product-details')).toBeTruthy(); expect(t.st.result).toBe('BLOCKED'); expect(t.st.resultReasons ?? t.st.findings).toBeTruthy();
     const rep = (await A.get(`/api/loadtests/${t.id}/report?format=json`)).body; expect(rep.resultReasons.join(' ')).toMatch(/READINESS CHECK ONLY/);
   }, 300000);

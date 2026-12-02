@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { call } from './api.js';
-import { Tile, Chart, fmtMs, fmtT, Badge } from './ui.jsx';
+import { Tile, Chart, fmtMs, fmtT, Badge, statusText } from './ui.jsx';
+import { CloudflarePanel } from './LiveControl.jsx';
+import { codOutcome } from '../../lib/cod-summary.js';
 
 const VERDICT = {
   BLOCKED: ['⛔ Blocked', 'The journey could not run safely (for example no approved test account, no product below ₹10,000, or COD unavailable). Nothing was reported as passed.'],
@@ -79,21 +81,35 @@ function CodEvidence({ runId, summary }) {
         <Tile label="Cancellation (avg / P95)" value={`${fmtMs(summary.cancel.avg)} / ${fmtMs(summary.cancel.p95)}`} /><Tile label="Journey time (avg)" value={fmtMs(summary.journey.avg)} /></div>}
       {users.map((m) => (
         <div key={m.sessionId} className="evcard">
-          <div className="row between"><h4>User {m.sessionId} · {m.product ? m.product.name : <span className="muted">no product selected</span>}</h4><Badge kind={CKIND[m.verdict] || 'stopped'}>{m.verdict}</Badge></div>
-          <div className="kv"><span>Mode</span><b>{m.mode === 'readiness' ? 'Readiness check only (no approved account)' : 'Full COD test'}</b><span>Account</span><b>{m.account}</b>
+          <div className="row between"><h4>User {m.sessionId} · {m.product ? m.product.name : <span className="muted">no product selected</span>}</h4><Badge kind={CKIND[m.verdict] || 'stopped'}>{statusText(m.verdict)}</Badge></div>
+          {(() => { const o = codOutcome(m); const tone = { PASS: 'PASS', FAILED: 'FAIL', BLOCKED: 'BLOCKED', PARTIAL: 'INCONCLUSIVE' }[o.overall]; const AK = { PASS: 'PASS', FAILED: 'FAIL', BLOCKED: 'BLOCKED', UNVERIFIED: 'INCONCLUSIVE', NOT_REACHED: 'pending', NOT_REQUIRED: 'pending' };
+            return (<div className="codoutcome">
+              <p className={o.overall === 'PASS' ? 'ok' : o.overall === 'FAILED' ? 'err' : 'warnline'} role="status"><Badge kind={tone}>{o.overall}</Badge> {o.message}</p>
+              <div className="scroll"><table className="sess"><thead><tr><th>Area</th><th>Status</th><th>Detail</th></tr></thead><tbody>
+                {o.areas.map((a) => <tr key={a.id}><td>{a.label}</td><td><Badge kind={AK[a.status]}>{a.status === 'UNVERIFIED' ? 'NOT VERIFIED' : a.status.replace('_', ' ')}</Badge></td><td className="muted small">{a.detail || '-'}</td></tr>)}</tbody></table></div></div>); })()}
+          <div className="kv"><span>Website (approved host)</span><b>{m.host || '-'}</b>
+            <span>Saved session</span><b>{m.session ? (m.session.file || 'uploaded session') : m.mode === 'readiness' ? 'none selected' : 'password account'}</b>
+            <span>Session status</span><b>{m.auth ? (m.auth.status || (m.auth.state === 'valid' ? 'SIGNED_IN' : 'NOT_VERIFIED')) : '-'}</b>
+            <span>Session expires</span><b>{m.session && m.session.expiresAt ? new Date(m.session.expiresAt).toLocaleString() : '-'}</b>
+            <span>Cart total at checkout</span><b>{m.cartSummary ? (m.cartSummary.totalInr != null ? `₹${m.cartSummary.totalInr}${m.cartSummary.items != null ? ` (${m.cartSummary.items} item${m.cartSummary.items === 1 ? '' : 's'})` : ''}` : 'not readable') : '-'}</b>
+            <span>Below ₹{m.cartSummary ? m.cartSummary.limitInr : 10000}?</span><b>{m.cartSummary && m.cartSummary.totalInr != null ? (m.cartSummary.totalInr < m.cartSummary.limitInr ? '✔ Yes, eligible' : '⛔ No, order blocked') : '-'}</b></div>
+          <div className="kv" style={{ marginTop: 10 }}><span>Mode</span><b>{m.mode === 'readiness' ? 'Readiness check only (no approved account)' : 'Full COD test'}</b><span>Account</span><b>{m.account}</b>
             <span>Product ID</span><b>{m.product ? m.product.id : '-'}</b><span>Displayed price</span><b>{m.product ? `₹${m.product.priceInr} (limit: below ₹${m.product.limitInr})` : '-'}</b>
-            <span>Order ID</span><b>{m.order ? m.order.id : '-'}</b><span>Payment method</span><b>{m.paymentMethod || '-'}</b><span>Final order status</span><b>{m.orderStatus || '-'}</b></div>
+            <span>Order ID</span><b>{m.order ? m.order.id : '-'}</b><span>Payment method</span><b>{m.paymentMethod || '-'}</b><span>Final order status</span><b>{m.orderStatus || '-'}</b>
+            <span>Browser / worker</span><b>{m.browser || '-'} on {m.workerHost || '-'}{m.workerId ? ` (${m.workerId})` : ''}</b>
+            <span>Authentication check</span><b>{m.auth ? <><Badge kind={m.auth.state === 'valid' ? 'PASS' : m.auth.state === 'unverified' ? 'INCONCLUSIVE' : 'BLOCKED'}>{m.auth.status || (m.auth.state === 'valid' ? 'SIGNED_IN' : 'NOT_VERIFIED')}</Badge> <span className="muted small">{new Date(m.auth.checkedAt).toLocaleTimeString()} · {m.auth.reason}</span></> : <span className="muted">{m.mode === 'readiness' ? 'not performed (no approved session)' : '-'}</span>}</b></div>
           <div className="evshots">{COD_SHOTS.map(([name, label]) => { const sh = m.screenshots.find((x) => x.name === name && !x.skipped); return (
             <figure key={name}>{sh ? <img loading="lazy" src={src(m.sessionId, sh.file)} alt={`${label} for user ${m.sessionId}`} onClick={() => setLb({ url: src(m.sessionId, sh.file), caption: `User ${m.sessionId} · ${label}`, sh })} /> : <div className="evmissing">Not captured (the journey did not reach this step)</div>}
               <figcaption>{label}{sh && sh.suspectBlank ? <span className="warnline"> · looks blank</span> : null}</figcaption></figure>); })}
             {m.screenshots.filter((x) => x.name.startsWith('error-') || x.name.endsWith('-blocked') || x.name === 'cod-unavailable').map((sh) => <figure key={sh.file}><img loading="lazy" src={src(m.sessionId, sh.file)} alt="error or blocked state" onClick={() => setLb({ url: src(m.sessionId, sh.file), caption: `User ${m.sessionId} · ${sh.name}`, sh })} /><figcaption className="err">{sh.name}</figcaption></figure>)}</div>
           <div className="scroll"><table><thead><tr><th>Step</th><th>Result</th><th>API endpoint</th><th>HTTP</th><th>API time</th><th>Timestamp</th></tr></thead><tbody>
-            {m.steps.map((st) => <tr key={st.id}><td>{st.label}</td><td><Badge kind={CKIND[st.status]}>{st.status}</Badge></td><td><code>{st.api ? `${st.api.method} ${st.api.url.replace(/^https?:\/\/[^/]+/, '')}` : '-'}</code></td>
+            {m.steps.map((st) => <tr key={st.id}><td>{st.label}</td><td><Badge kind={CKIND[st.status]}>{statusText(st.status)}</Badge></td><td><code>{st.api ? `${st.api.method} ${st.api.url.replace(/^https?:\/\/[^/]+/, '')}` : '-'}</code></td>
               <td className={st.api && st.api.status >= 400 ? 'err' : ''}>{st.api ? st.api.status : '-'}</td><td>{st.api ? `${st.api.ms} ms` : '-'}</td><td>{new Date(st.at).toLocaleTimeString()}</td></tr>)}</tbody></table></div>
           {m.steps.filter((st) => (st.checks && st.checks.length) || st.error || st.reason || st.details).map((st) => (
-            <details key={st.id}><summary>{st.label}: verification details</summary><ul className="plain">{(st.checks || []).map((c, i) => <li key={i}><Badge kind={CKIND[c.status === 'FAILED' ? 'FAIL' : c.status]}>{c.status}</Badge> {c.name}{c.detail ? <span className="muted"> · {c.detail}</span> : null}</li>)}
+            <details key={st.id} open={['FAIL', 'BLOCKED', 'UNVERIFIED'].includes(st.status)}><summary>{st.label}: {statusText(st.status)} - reason and verification details ({new Date(st.at).toLocaleTimeString()})</summary><ul className="plain">{(st.checks || []).map((c, i) => <li key={i}><Badge kind={CKIND[c.status === 'FAILED' ? 'FAIL' : c.status]}>{statusText(c.status)}</Badge> {c.name}{c.detail ? <span className="muted"> · {c.detail}</span> : null}</li>)}
               {st.details && <li className="muted">{st.details}</li>}{(st.error || st.reason) && <li className="err">{st.error || st.reason}</li>}</ul></details>))}
           {m.blockedReason && <p className="warnline">⛔ BLOCKED: {m.blockedReason}</p>}
+          {m.mode === 'readiness' && <p className="muted small"><b>Next step:</b> your normal browser's sign-in is not shared with the test browser. Run <code>node scripts/save-session.mjs &lt;site-url&gt; session-1.json</code>, sign in yourself in the window that opens, then pick that saved session under COD Order &amp; Cancellation Testing and press <b>Check sign-in</b>.</p>}
           {m.cleanup && m.cleanup.status !== 'PASS' && <p className="err">⚠ Cleanup {m.cleanup.status}: {m.cleanup.note}</p>}
           <p className="muted small">Run {m.runId} · user {m.userId} · finished {m.endedAt ? new Date(m.endedAt).toLocaleString() : '-'}</p>
         </div>))}
@@ -124,6 +140,8 @@ export default function Results({ runId, onClose }) {
         <p className="muted small">Test {rep.testId} · {rep.startedAt ? new Date(rep.startedAt).toLocaleString() : ''} · {rep.durationSeconds}s</p>
       </div>
 
+      {rep.cloudflare?.length > 0 && <CloudflarePanel runId={runId} />}
+
       <div className="metrics big">
         <Tile label="Virtual users" value={s.users} hint="Real browsers that took part" />
         <Tile label="Journeys completed" value={rep.journeys.completed} tone="good" hint="A journey is one user finishing the whole flow" />
@@ -145,6 +163,16 @@ export default function Results({ runId, onClose }) {
             <span>Errors (4xx / 5xx / failed)</span><b>{http.status['4xx']} / {http.status['5xx']} / {http.status.failed}</b><span>Average</span><b>{fmtMs(http.avg)}</b><span>P50 / P95 / P99</span><b>{fmtMs(http.p50)} / {fmtMs(http.p95)} / {fmtMs(http.p99)}</b></div>}
           {rep.httpMetrics?.thirdParty?.requests > 0 && <p className="muted small">Not included above: {rep.httpMetrics.thirdParty.requests} requests to other companies' servers (analytics, fonts, ads).</p>}</div>
       </div>
+
+      {rep.navigationDiagnostics && rep.navigationDiagnostics.total > 0 && (
+        <div className="card" id="nav-diagnostics"><h3>Page response times and failures</h3>
+          <p className="muted small">{rep.navigationDiagnostics.note}</p>
+          {rep.navigationDiagnostics.failed > 0 && <p className="warnline small">{rep.navigationDiagnostics.failed} of {rep.navigationDiagnostics.total} page loads failed: {Object.entries(rep.navigationDiagnostics.kinds).map(([k, v]) => `${v} x ${k.replace(/_/g, ' ')}`).join(', ')}. Site/network side: {rep.navigationDiagnostics.siteSide}. Browser/test-machine side: {rep.navigationDiagnostics.generatorSide}.</p>}
+          <div className="scroll"><table><thead><tr><th>Page</th><th>Loads</th><th>OK</th><th>Failed</th><th>Average</th><th>Slowest</th><th>HTTP status</th><th>Failure kinds</th></tr></thead><tbody>
+            {rep.navigationDiagnostics.pages.map((p) => <tr key={p.path}><td>{p.path}</td><td>{p.n}</td><td>{p.ok}</td><td className={p.failed ? 'err' : ''}>{p.failed}</td><td>{fmtMs(p.avgMs)}</td><td>{fmtMs(p.maxMs)}</td><td>{Object.entries(p.statuses).map(([k, v]) => `${k}x${v}`).join(' ') || '-'}</td><td>{Object.entries(p.kinds).map(([k, v]) => `${k.replace(/_/g, ' ')} x${v}`).join(', ') || '-'}</td></tr>)}</tbody></table></div>
+          {rep.navigationDiagnostics.recent.length > 0 && <details className="adv"><summary>Failure evidence ({rep.navigationDiagnostics.recent.length})</summary>
+            <ul className="plain small">{rep.navigationDiagnostics.recent.map((r, i) => <li key={i}><b>{r.sessionId}</b> {r.path}: {r.label}{r.status ? ` (HTTP ${r.status})` : ''} - {r.evidence.join('; ')}{r.errorText ? ` [${r.errorText}]` : ''}</li>)}</ul></details>}
+        </div>)}
 
       <div className="card"><h3>Results by website section</h3><div className="scroll"><table><thead><tr><th>Section</th><th>Steps OK</th><th>Steps failed</th><th>Avg step time</th><th>HTTP requests</th><th>Request errors</th><th>P95 request</th></tr></thead><tbody>
         {rep.sectionResults.map((r) => <tr key={r.section}><td>{r.section}</td><td>{r.stepsOk}</td><td className={r.stepsFailed ? 'err' : ''}>{r.stepsFailed}</td><td>{fmtMs(r.avgStepMs)}</td><td>{r.requests}</td><td className={r.requestErrors ? 'err' : ''}>{r.requestErrors}{r.requestErrorRate != null ? ` (${r.requestErrorRate}%)` : ''}</td><td>{fmtMs(r.p95RequestMs)}</td></tr>)}

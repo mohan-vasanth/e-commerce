@@ -18,13 +18,19 @@ describe.skipIf(!browserInstalled())('COD order & cancellation in the UI', () =>
   afterAll(async () => { await browser?.close(); await orch?.shutdown(); server?.close(); await shop?.close(); });
 
   const openCod = async (p) => {
-    await login(p); await p.fill('input[type=url]', shop.url); await p.check('label:has-text("COD Order") input'); await p.check('label:has-text("explicit permission") input');
+    await login(p); await p.fill('input[type=url]', shop.url);
+    expect(await p.locator('label:has-text("COD Order") input').isDisabled()).toBe(true);          // Smoke (the default): COD is not offered, and says why
+    expect(await p.locator('text=available only in Low load and Threshold tests').count()).toBe(1);
+    await p.click('button:has-text("Low load test")');
+    await p.check('label:has-text("COD Order") input'); await p.check('label:has-text("explicit permission") input');
   };
 
   it('validates the user count; without an approved account it runs a READ-ONLY readiness check and reports BLOCKED (nothing ordered)', async () => {
     const errors = []; const p = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); p.on('pageerror', (e) => errors.push(e.message));
     await openCod(p);
-    expect(await p.locator('button:has-text("Smoke test")').count()).toBe(0);                          // the normal test modes are replaced by the COD controls
+    await p.waitForSelector('text=does not sign in the test browser'); expect(await p.locator('text=never copies cookies, passwords or sessions from your normal browser').count()).toBeGreaterThan(0);   // the normal-browser login is explained
+    expect(await p.locator('text=No sign-in session selected').count()).toBeGreaterThan(0); expect(await p.locator('text=save-session.mjs').count()).toBeGreaterThan(0); expect(await p.locator('text=SIGNED_IN').count()).toBeGreaterThan(0);
+    expect(await p.locator('button.opt.on:has-text("Low load test")').count()).toBe(1);               // the chosen COD mode stays selected (and is the scenario sent)
     await p.fill('input[type=number] >> nth=0', '6'); await p.waitForSelector('text=COD order testing uses 1 to 5 users');
     expect(await p.locator('button:has-text("Start Load Testing")').isDisabled()).toBe(true);
     await p.fill('input[type=number] >> nth=0', '1'); expect(await p.locator('button:has-text("Start Load Testing")').isDisabled()).toBe(false);
@@ -38,6 +44,12 @@ describe.skipIf(!browserInstalled())('COD order & cancellation in the UI', () =>
     expect(await p.locator('.badge.BLOCKED').count()).toBeGreaterThan(0); expect(await p.locator('text=Readiness check only').count()).toBeGreaterThan(0);
     await p.waitForFunction(() => [...document.querySelectorAll('#cod-evidence .evshots img')].length >= 1 && [...document.querySelectorAll('#cod-evidence .evshots img')].every((im) => im.complete && im.naturalWidth > 200));
     expect(shop.log.logins).toEqual([]); expect(shop.log.adds).toEqual([]); expect(shop.log.orders).toEqual([]);   // no sign-in, no cart, no order
+    // the results screen says what really happened, area by area, and never "No problems"
+    const ro = p.locator('#cod-evidence .codoutcome').first(); const rt = await ro.innerText();
+    expect(rt).toMatch(/BLOCKED/); expect(rt).toMatch(/no order was placed/i);
+    for (const a of ['Product discovery', 'Product eligibility', 'Session authentication', 'Cart validation', 'COD order placement', 'Order cancellation']) expect(rt, a).toContain(a);
+    expect(rt).toContain('NOT REACHED'); expect(await p.locator('#cod-evidence').innerText()).toContain('127.0.0.1');   // the approved host is shown
+    expect(await p.locator('.card:has-text("What to do next")').innerText()).not.toContain('No problems were found'); expect(await p.locator('.card:has-text("What to do next")').innerText()).toMatch(/BLOCKED/);
     expect(errors).toEqual([]);
   }, 400000);
 
@@ -75,6 +87,8 @@ describe.skipIf(!browserInstalled())('COD order & cancellation in the UI', () =>
     await p.keyboard.press('Escape');
     expect(await p.locator('a:has-text("Download all evidence")').first().getAttribute('href')).toMatch(/evidence\.zip$/);
     expect(await p.locator('text=Passed').count()).toBeGreaterThan(0);
+    const po = await card.locator('.codoutcome').innerText(); expect(po).toMatch(/PASS/); expect(po).toContain('All required checks completed successfully'); expect(po).not.toMatch(/BLOCKED|FAIL|NOT REACHED|NOT VERIFIED/);   // all six areas verified
+    expect(text).toMatch(/Cart total at checkout\s*₹9999/); expect(text).toMatch(/Yes, eligible/); expect(text).toMatch(/Order ID\s*ORD-\d+/);
     await p.locator('#cod-evidence').screenshot({ path: 'reports/ui/e2e-cod-evidence.png' });
     expect(shop.log.orders).toHaveLength(1); expect(shop.log.cancels).toHaveLength(1); expect(shop.log.nonCod).toBe(0);
     expect(errors).toEqual([]);

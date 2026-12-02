@@ -15,6 +15,20 @@ const SHOP_FIELDS = [['categorySelector', 'Category links'], ['productLinkSelect
   ['placeOrderSelector', 'Place-order button (sandbox only)'], ['orderConfirmationSelector', 'Order confirmation']];
 const DEFAULT_FORM = { loginMode: 'password', otpSelector: '', otpSubmitSelector: '', signedOutSelector: '', journey: 'shopping', scenario: 'smoke', targetUrl: '', loginUrl: '', users: 3, mode: 'headless', rampUpMinutes: 1, durationMinutes: 2, timeoutSeconds: 30,
   loginPath: '', authenticatedPath: '', usernameSelector: '', passwordSelector: '', submitSelector: '', successSelector: '', failureSelector: '' };
+/** What the CURRENT journey really still needs. Browse-only needs only product links; cart/checkout/order items are asked for only at those depths.
+ *  A selector counts as configured when it holds any non-blank value (typed by hand or approved from the analysis). Exported for tests. */
+export const missingFor = (shop, shopping) => {
+  if (!shopping) return [];
+  const has = (k) => typeof shop[k] === 'string' && shop[k].trim().length > 0;
+  const depth = shop.depth || 'browse', deeper = ['cart', 'checkout', 'order'].includes(depth);
+  const need = [['productLinkSelector', 'Product links']];
+  if (deeper) need.push(['addToCartSelector', 'Add to cart button'], ['cartItemSelector', 'Cart line items']);
+  if (['checkout', 'order'].includes(depth)) need.push(['checkoutSelector', 'Checkout button']);
+  if (depth === 'order') need.push(['placeOrderSelector', 'Place-order button'], ['orderConfirmationSelector', 'Order confirmation']);
+  const m = need.filter(([k]) => !has(k)).map(([, l]) => l);
+  if (deeper && !has('cartPath') && !has('cartLinkSelector')) m.push('Cart page or link');
+  return m;
+};
 const PRESETS = [3, 10, 50, 100, 250, 500, 750, 1000];
 const SCENARIO_UI = { smoke: ['Quick check', 'Just 3 users. Is everything working?', '🚦'], low: ['Light load', '10 to 100 users', '🌱'], gradual: ['Step-by-step growth', '100 to 1,000 users in 10 steps', '📈'],
   spike: ['Sudden surge', 'A few users, then everyone arrives at once', '⚡'], stability: ['Steady load', 'Hold the load for a long time', '⏱'], custom: ['Custom', 'Choose your own numbers', '🎛'] };
@@ -82,7 +96,7 @@ function ConfirmDialog({ form, depth, shopping, preflight, onCancel, onConfirm, 
       <h4>Safety checks</h4>
       {!preflight ? <p className="muted">Checking your machines and the website...</p> : (
         <ul className="plain">
-          {preflight.workers?.map((w, i) => <li key={i}>{w.id ? `${w.id}: can safely run up to ${w.maxSessions} browsers (${w.cpus} CPUs, ${w.freeMb} MB free memory)` : `Website reachable (HTTP ${w.httpStatus})`}</li>)}
+          {preflight.workers?.map((w, i) => <li key={i}>{w.id ? (w.state && w.state !== 'ok' ? `⚠ ${w.id}: not used - ${w.reason}` : `${w.id}: can safely run up to ${w.maxSessions} browsers (${w.cpus} CPUs, ${w.freeMb} MB free memory)`) : `Website reachable (HTTP ${w.httpStatus})`}</li>)}
           {preflight.issues?.map((s, i) => <li key={i} className="err">⚠ {s}</li>)}
           {preflight.ok && <li className="ok">✔ All checks passed</li>}
         </ul>)}
@@ -121,6 +135,8 @@ function Dashboard({ embedded }) {
     setForm((f) => ({ ...f, journey: 'shopping', ...(cfg.loginPath ? { loginPath: cfg.loginPath } : {}), ...(cfg.usernameSelector ? { usernameSelector: cfg.usernameSelector } : {}), ...(cfg.submitSelector ? { submitSelector: cfg.submitSelector } : {}) }));
   };
 
+  useEffect(() => { setMsg((m) => (m && m.go ? null : m)); }, [form.journey, shop.depth, shop.productLinkSelector, shop.addToCartSelector, shop.cartItemSelector, shop.checkoutSelector, shop.cartPath, shop.cartLinkSelector, shop.placeOrderSelector, shop.orderConfirmationSelector]);   // a warning is dropped when what it was about changes
+
   const loadHistory = () => api.history().then((d) => setHistory(d.runs)).catch(() => {});
   const follow = (id) => {
     esRef.current?.close();
@@ -150,16 +166,7 @@ function Dashboard({ embedded }) {
     return { ...base, sandboxConfirmed: sandbox, shop: { ...shop, shippingFields: parseFields(shipJson), paymentFields: parseFields(payJson) } };
   };
 
-  const missingSelectors = () => {
-    if (!shopping) return [];
-    const need = [['productLinkSelector', 'Product links']];
-    if (['cart', 'checkout', 'order'].includes(shop.depth)) need.push(['addToCartSelector', 'Add to cart button'], ['cartItemSelector', 'Cart line items']);
-    if (['checkout', 'order'].includes(shop.depth)) need.push(['checkoutSelector', 'Checkout button']);
-    if (shop.depth === 'order') need.push(['placeOrderSelector', 'Place-order button'], ['orderConfirmationSelector', 'Order confirmation']);
-    const m = need.filter(([k]) => !shop[k]).map(([, l]) => l);
-    if (['cart', 'checkout', 'order'].includes(shop.depth) && !shop.cartPath && !shop.cartLinkSelector) m.push('Cart page or link');
-    return m;
-  };
+  const missingSelectors = () => missingFor(shop, shopping);
 
   const openConfirm = async () => {
     setMsg(null);
@@ -205,11 +212,11 @@ function Dashboard({ embedded }) {
         </section>)}
 
       {/* ---------- 2. ANALYZE ---------- */}
-      {step === 2 && (<div>
+      <div hidden={step !== 2}>   {/* stays mounted when you leave this step, so the analysis is kept; a different website address starts a fresh one */}
         <h2 className="steph">2. Let the tool look around your website</h2>
-        <Discovery targetUrl={form.targetUrl} authorized={authorized} locked={running} onApplied={applyDiscovery} onNext={() => setStep(3)} />
+        <Discovery key={form.targetUrl} targetUrl={form.targetUrl} authorized={authorized} locked={running} onApplied={applyDiscovery} onNext={() => setStep(3)} />
         {nav(1, 3, 'Next: Test setup →')}
-      </div>)}
+      </div>
 
       {/* ---------- 3. TEST SETUP ---------- */}
       {step === 3 && defaults && (

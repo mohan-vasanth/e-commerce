@@ -1,0 +1,113 @@
+{
+  "capacity": {
+    "max": 8,
+    "byMem": 8,
+    "byCpu": 144,
+    "cpus": 12,
+    "freeMb": 3546,
+    "totalMb": 16125
+  },
+  "results": [
+    {
+      "mode": "Quick: smoke (3 users)",
+      "outcome": "RAN + REPORT",
+      "note": "active seen=1; ✔ Passed PASS Your website handled this test within the targets. ⬇ Download report (HTML) Download data (JSON) Open report Test T-2026120111"
+    },
+    {
+      "mode": "Quick: low (10 users)",
+      "outcome": "REFUSED (safe)",
+      "note": "Ready to start? This opens 10 real browser(s) on http://127.0.0.1:49187 and they will browse your pages. No orders are placed. Safety checks ✔ local (DESKTOP-USP602N): can safely run up to 6 browsers ✔ Website reachable (HTTP 200) Capacity and sign-in checked "
+    },
+    {
+      "mode": "Quick: threshold (10 users)",
+      "outcome": "REFUSED (safe)",
+      "note": "Ready to start? This opens 10 real browser(s) on http://127.0.0.1:49187 and they will browse your pages. No orders are placed. Safety checks ✔ local (DESKTOP-USP602N): can safely run up to 6 browsers ✔ Website reachable (HTTP 200) Capacity and sign-in checked "
+    },
+    {
+      "mode": "Advanced: Quick check (smoke) (3 users)",
+      "outcome": "RAN + REPORT",
+      "note": "result=PASS journeys ok=12 failed=0 crashes=0 timeouts=0"
+    },
+    {
+      "mode": "Advanced: Custom (3 users)",
+      "outcome": "RAN + REPORT",
+      "note": "result=PASS journeys ok=12 failed=0 crashes=0 timeouts=0"
+    },
+    {
+      "mode": "Advanced: Steady load (stability) (3 users)",
+      "outcome": "RAN + REPORT",
+      "note": "result=PASS journeys ok=15 failed=0 crashes=0 timeouts=0"
+    },
+    {
+      "mode": "Advanced: Light load (low) (10 users)",
+      "outcome": "REFUSED (safe)",
+      "note": "HTTP 422: Insufficient browser capacity: 10 sessions requested but the healthy workers can safely host 8. Add workers (distributed mode) or reduce users."
+    },
+    {
+      "mode": "Advanced: Sudden surge (spike) (10 users)",
+      "outcome": "REFUSED (safe)",
+      "note": "HTTP 422: Insufficient browser capacity: 10 sessions requested but the healthy workers can safely host 8. Add workers (distributed mode) or reduce users."
+    },
+    {
+      "mode": "Advanced: Step-by-step growth (gradual) (100 users)",
+      "outcome": "REFUSED (safe)",
+      "note": "HTTP 422: Insufficient browser capacity: 100 sessions requested but the healthy workers can safely host 8. Add workers (distributed mode) or reduce users."
+    },
+    {
+      "mode": "Advanced: Threshold (steps of 2, finds the limit) (6 users)",
+      "outcome": "RAN + REPORT",
+      "note": "result=PASS journeys ok=24 failed=0 crashes=0 timeouts=0 threshold.hit=false"
+    },
+    {
+      "mode": "Advanced: Journey: cart (3 users)",
+      "outcome": "RAN + REPORT",
+      "note": "result=PASS journeys ok=9 failed=0 crashes=0 timeouts=0"
+    },
+    {
+      "mode": "Advanced: Journey: checkout (3 users)",
+      "outcome": "RAN + REPORT",
+      "note": "result=PASS journeys ok=9 failed=0 crashes=0 timeouts=0"
+    },
+    {
+      "mode": "COD: low (1 user)",
+      "outcome": "ORDER PLACED + CANCELLED",
+      "note": "order=ORD-1001 final status=Cancelled screenshots=6 (local test shop only)"
+    },
+    {
+      "mode": "COD: threshold (1 user)",
+      "outcome": "ORDER PLACED + CANCELLED",
+      "note": "order=ORD-1002 final status=Cancelled screenshots=6 (local test shop only)"
+    },
+    {
+      "mode": "COD: smoke",
+      "outcome": "COD REFUSED (correct)",
+      "note": "scenario: COD order placement and cancellation are allowed only in Low and Threshold scenarios."
+    },
+    {
+      "mode": "COD: custom",
+      "outcome": "COD REFUSED (correct)",
+      "note": "scenario: COD order placement and cancellation are allowed only in Low and Threshold scenarios."
+    },
+    {
+      "mode": "COD: gradual",
+      "outcome": "COD REFUSED (correct)",
+      "note": "scenario: COD order placement and cancellation are allowed only in Low and Threshold scenarios."
+    },
+    {
+      "mode": "COD: spike",
+      "outcome": "COD REFUSED (correct)",
+      "note": "scenario: COD order placement and cancellation are allowed only in Low and Threshold scenarios."
+    },
+    {
+      "mode": "COD: stability",
+      "outcome": "COD REFUSED (correct)",
+      "note": "scenario: COD order placement and cancellation are allowed only in Low and Threshold scenarios."
+    },
+    {
+      "mode": "COD: penetration",
+      "outcome": "COD REFUSED (correct)",
+      "note": "scenario: COD order placement and cancellation are allowed only in Low and Threshold scenarios."
+    }
+  ],
+  "historyRows": 9
+}

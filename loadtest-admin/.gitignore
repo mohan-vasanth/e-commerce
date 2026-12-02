@@ -1,1 +1,20 @@
-/.env
+# Secrets - never commit these
+.env
+.env.*
+!.env.example
+*.token
+worker.token
+session*.json
+*.session.json
+accounts*.csv
+
+sessions/
+
+# Dependencies and runtime data
+node_modules/
+data/
+*.log
+server.err
+
+# Local browser downloads
+ms-playwright/

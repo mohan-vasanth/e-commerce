@@ -7,6 +7,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { performLogin, scrub, sleep, visible } from './session.js';
+import { checkSignedIn, authStatus } from './auth-check.js';
+import { cloudflareGate, cfEventPayload, CF_LABEL } from './cloudflare.js';
 import { esc, idFromUrl, safeUrl, watchApi, readCartState, markChildCategories } from './kit.js';
 import { parsePrice, eligiblePrice, PRICE_LIMIT_INR } from '../lib/price.js';
 
@@ -15,6 +17,8 @@ export const COD_STEPS = [['discovery', 'Product discovery'], ['eligibility', 'P
 const LABEL = Object.fromEntries([['login', 'Sign in'], ...COD_STEPS]);
 const ONLINE_GATEWAY = /razorpay|stripe|paytm|payu|phonepe|billdesk|ccavenue|cashfree|paypal|instamojo|juspay/i;
 const maskEmail = (e) => String(e || '').replace(/^(.{2}).*(@.*)$/, '$1***$2');
+import { codScenarioAllowed, COD_SCENARIO_ERROR } from '../lib/cod-policy.js';
+import { classifyWidgetText, HV_LABEL } from '../lib/human-check.js';
 class Halt extends Error { constructor(why) { super(why); this.why = why; } }
 
 function findOrderId(node, depth = 0) { // walk the REAL response JSON for an order identifier; keys mentioning "order" win
@@ -38,6 +42,14 @@ export async function runCodSession(browser, spec, cfg, emit, run) {
   const dir = run.evidenceDir(spec.id), t0 = Date.now();
   const man = { journey: 'cod', sessionId: spec.id, runId: cfg.runId, userId: spec.id, account: maskEmail(spec.username), mode: readiness ? 'readiness' : 'full', startedAt: new Date().toISOString(), endedAt: null,
     product: null, order: null, paymentMethod: null, orderStatus: null, apis: {}, steps: [], screenshots: [], notes: [], verdict: 'PENDING', cleanup: null, blockedReason: null };
+  try { man.browser = `Chromium ${browser.version()}`; } catch { man.browser = 'Chromium'; }
+  try { man.host = new URL(cfg.targetUrl).hostname; } catch { man.host = null; }
+  if (spec.storageState) {   // which saved session this user runs with, and when it stops being valid (cookie contents are never recorded)
+    const dom = (c) => { const d = String(c.domain || '').replace(/^\./, '').toLowerCase(); return !!d && !!man.host && (man.host === d || man.host.endsWith('.' + d)); };
+    const ends = (spec.storageState.cookies || []).filter((c) => dom(c) && c.expires > 0 && c.expires * 1000 > Date.now()).map((c) => c.expires * 1000);
+    man.session = { file: spec.sessionFile || null, expiresAt: ends.length ? new Date(Math.min(...ends)).toISOString() : null };
+  }
+  man.workerHost = (run.workerInfo && run.workerInfo.host) || null;
   const live = { mode: man.mode, steps: Object.fromEntries([['login', 'PENDING'], ...COD_STEPS.map(([id]) => [id, 'PENDING'])]), product: null, orderId: null, paymentMethod: null, orderStatus: null, apiMs: {}, error: null, shots: 0 };
   const JOURNEY = ['Opening Homepage', 'Clicking Electrical', 'Opening Parent Category', 'Selecting Child Category', 'Selecting Product', 'Opening Product Details', 'Adding Product to Cart', 'Verifying Cart', 'Opening Checkout', 'Selecting COD', 'Placing Test Order', 'Verifying Order', 'Opening My Orders', 'Cancelling Test Order', 'Verifying Cancelled Status'];
   live.journey = JOURNEY.map((label) => ({ label, status: 'WAITING', at: null }));
@@ -70,6 +82,12 @@ export async function runCodSession(browser, spec, cfg, emit, run) {
     return rec;
   };
   const section = (s, a) => track({ section: s, action: a });
+  /** Waits for a legitimate Cloudflare verification; if it does not succeed the journey is BLOCKED here with the exact reason. Never clicks, refreshes or retries. */
+  const cfStop = async (resp, stepId) => {
+    const cf = await cloudflareGate(page, { resp, cfg: cfg.cloudflare, signal: run.signal, onState: (s) => section('Cloudflare', `Verification: ${s.label}${s.manualWait ? ' (waiting for the authorized tester)' : ''}`) });
+    if (cf.state !== 'none') { ev('cloudflare', cfEventPayload(cf, spec.id)); man.cloudflare = { state: cf.state, label: CF_LABEL[cf.state], ok: cf.ok, reason: cf.reason, message: cf.message, waitedMs: cf.waitedMs }; }
+    if (!cf.ok) { await shot('error-cloudflare'); man.blockedReason = cf.message; setStep(stepId, 'BLOCKED', { reason: cf.message, details: `Cloudflare verification: ${CF_LABEL[cf.state]}` }); throw new Halt(stepId); }
+  };
   const apiView = (a) => (a ? { method: a.method, url: a.url, status: a.status, ms: a.ms, requestBody: a.requestBody, responseBody: a.responseBody } : null);
 
   /** Look for the payment options actually offered, marking the COD control in the page so it can be clicked and nothing else. */
@@ -81,7 +99,11 @@ export async function runCodSession(browser, spec, cfg, emit, run) {
       const t = (label || '').replace(/\s+/g, ' ').trim(); if (!t || t.length > 90 || seen.has(t)) return;
       const kind = COD.test(t) ? 'cod' : ONLINE.test(t) ? 'online' : null; if (!kind) return; seen.add(t);
       const disabled = !!(input && input.disabled) || el.getAttribute('aria-disabled') === 'true' || el.disabled === true;
-      const selected = !!(input && input.checked) || el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-selected') === 'true' || /\b(selected|active|checked)\b/.test(String(el.className || ''));
+      // The REAL state wins: a radio input, or aria-checked / aria-selected. Class names are only a last resort for controls that expose no state at all.
+      // (On pp.asuremart.com every payment card is a button[role=radio] with the SAME utility-CSS class string containing "checked"/"active",
+      // so the old class test marked UPI, card, net banking and COD all as selected even though only COD had aria-checked="true".)
+      const ariaState = el.getAttribute('aria-checked') ?? el.getAttribute('aria-selected');
+      const selected = input ? !!input.checked : ariaState != null ? ariaState === 'true' : /(^|\s)(selected|active|checked|is-selected|is-active)(\s|$)/.test(String(el.className || ''));
       if (kind === 'cod') el.setAttribute('data-lt-cod', '1');
       out.push({ label: t, kind, disabled, selected });
     };
@@ -89,6 +111,24 @@ export async function runCodSession(browser, spec, cfg, emit, run) {
     for (const el of document.querySelectorAll('[role=radio], [role=tab], [role=option], button, label')) { if (el.querySelector && el.querySelector('input[type=radio]')) continue; consider(el, el.innerText || el.getAttribute('aria-label'), null); }
     return out;
   });
+
+  /** Failure-path diagnostics only (never used to decide anything): what each payment control really looks like, so a wrong match can be seen. */
+  const payDiagnostics = () => page.evaluate(() => {
+    const clip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const els = [...document.querySelectorAll('input[type=radio], [role=radio], [role=tab], [role=option], label, button')].filter((e) => /cash on delivery|pay on delivery|\bcod\b|upi|card|net ?banking|wallet|emi|pay online|online payment/i.test(e.innerText || e.getAttribute('aria-label') || e.value || '')).slice(0, 12);
+    return els.map((e) => { const inp = e.matches('input') ? e : e.querySelector('input[type=radio]'); return { tag: e.tagName.toLowerCase(), role: e.getAttribute('role'), text: clip(e.innerText || e.getAttribute('aria-label') || e.value, 60), markedCod: e.hasAttribute('data-lt-cod'),
+      input: inp ? { checked: inp.checked, disabled: inp.disabled, name: inp.name, value: inp.value } : null, ariaChecked: e.getAttribute('aria-checked'), ariaSelected: e.getAttribute('aria-selected'), className: clip(e.className, 120), html: clip(e.outerHTML, 300) }; });
+  }).catch(() => []);
+
+  /** Amounts the checkout page itself shows: labelled totals (Total / Grand total / Amount payable ...) and the "Place order - Rs N" button. A currency mark is required, so "Total 3 items" is never read as an amount. */
+  const readCheckoutAmounts = () => page.evaluate(() => {
+    const root = document.querySelector('main') || document.body, text = root.innerText || '', num = (s) => Number(String(s).replace(/,/g, '')), out = [];
+    const re = /(grand\s*total|order\s*total|total\s*amount|total\s*payable|amount\s*payable|payable\s*amount|amount\s*to\s*pay|you\s*pay|to\s*pay|total)\s*[:\-]?\s*(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/gi;
+    for (const m of text.matchAll(re)) out.push({ src: m[1].replace(/\s+/g, ' ').toLowerCase(), amount: num(m[2]) });
+    for (const b of document.querySelectorAll('button, [role=button]')) { const m = (b.innerText || '').match(/^\s*(?:place|confirm|complete)[^\d₹]{0,30}(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)/i); if (m) out.push({ src: 'place-order button', amount: num(m[1]) }); }
+    const n = text.match(/order summary[\s\S]{0,60}?(\d+)\s*items?/i) || text.match(/\b(\d+)\s*items?\b/i);
+    return { amounts: out.filter((x) => Number.isFinite(x.amount)), items: n ? Number(n[1]) : null };
+  }).catch(() => ({ amounts: [], items: null }));
 
   async function readProductPage() {
     // prices load asynchronously on single-page sites ("Loading price..."): wait until one is displayed before reading
@@ -179,31 +219,39 @@ export async function runCodSession(browser, spec, cfg, emit, run) {
     page.setDefaultTimeout(cfg.timeoutMs); page.setDefaultNavigationTimeout(cfg.timeoutMs);
     cartUrl = new URL(C.cartPath || '/cart', cfg.targetUrl).toString();
     track({ status: 'running', section: 'Starting', action: 'Browser started', error: null }); pushLive();
-    if (readiness) { man.blockedReason = 'No approved staging test account was provided. Readiness check only: no cart, checkout or order action is performed.'; man.notes.push(man.blockedReason); }
+    // the worker refuses on its own, whatever it was sent: no website page is loaded, nothing is carted, ordered or cancelled
+    if (!codScenarioAllowed(C.scenario)) { man.blockedReason = `${COD_SCENARIO_ERROR} This run's scenario is "${C.scenario || 'not set'}".`; setStep('discovery', 'BLOCKED', { reason: man.blockedReason }); throw new Halt('discovery'); }
+    if (readiness) { man.blockedReason = 'No approved staging test account was provided, and no saved sign-in session was selected or uploaded. Readiness check only: no cart, checkout or order action is performed. Being signed in to the website in your normal Chrome/Edge does not count: the test browser is a separate browser with its own empty cookie jar, and cookies are never copied from your normal browser. Sign in once yourself in the test browser (node scripts/save-session.mjs <site-url> session-1.json), select that saved session in the dashboard, then run again.'; man.notes.push(man.blockedReason); }
 
     // ---- sign-in with this user's OWN approved account (never bypassed) ----
     if (full) {
       current = 'login'; section('Login', "Signing in with this user's approved test account");
-      await page.goto(cfg.targetUrl, { waitUntil: 'load' }); await settle();   // sign-in starts from the homepage (the login link is found there)
+      await cfStop(await page.goto(cfg.targetUrl, { waitUntil: 'load' }), 'login'); await settle();   // sign-in starts from the homepage (the login link is found there)
       let lr;
       if (spec.storageState) {   // the approved tester signed in themselves (emailed code); automation never signs in or bypasses anything
-        await page.goto(new URL('/account/orders', cfg.targetUrl).toString(), { waitUntil: 'load' }).catch(() => {}); await settle();
-        const redirected = /sign-?in|log-?in/i.test(page.url());
-        if (redirected) { await shot('error-login'); man.blockedReason = 'The saved sign-in session has expired or is not signed in. Sign in again manually and save a new session; automation never signs in by itself.'; setStep('login', 'BLOCKED', { reason: man.blockedReason }); throw new Halt('login'); }
+        const tAuth = Date.now(); const auth = await checkSignedIn(page, { targetUrl: cfg.targetUrl, timeoutMs: Math.max(cfg.timeoutMs, 20000) });   // the REAL page state decides, before anything is added to a cart
+        const expiredN = (spec.storageState.cookies || []).filter((c) => c.expires > 0 && c.expires * 1000 < Date.now()).length;
+        const authCode = authStatus(auth, { expiredCookies: expiredN });
+        man.auth = { status: authCode, state: auth.state, reason: auth.reason, evidence: auth.evidence, checkedAt: new Date().toISOString(), page: auth.finalPath, session: 'saved session (contents never logged)' };
+        if (auth.state !== 'valid') {
+          await shot('error-login'); man.blockedReason = `Authentication was not confirmed (${authCode}): ${auth.reason}`;
+          setStep('login', auth.state === 'unverified' ? 'UNVERIFIED' : 'BLOCKED', { reason: man.blockedReason, details: `sign-in check: ${authCode}` }); throw new Halt('login');
+        }
+        setStep('login', 'PASS', { ms: Date.now() - tAuth, details: `SIGNED_IN: signed-in session verified from the real page state. ${auth.evidence.join('; ')}.` });
         lr = { ok: true, loginTotalMs: 0 };
-      } else lr = await performLogin(page, spec, { ...cfg }, () => {});
+      } else { lr = await performLogin(page, spec, { ...cfg }, () => {}); if (lr.cloudflare) ev('cloudflare', cfEventPayload(lr.cloudflare, spec.id)); }
       if (!lr.ok) {
         await shot('error-login');
         setStep('login', lr.category === 'bot_protection' ? 'BLOCKED' : 'FAIL', { error: scrub(lr.message, spec), category: lr.category, ...(lr.category === 'bot_protection' ? { reason: lr.message } : {}) });
         if (lr.category === 'bot_protection') man.blockedReason = 'Cloudflare/bot protection blocked sign-in. It is never bypassed: allow the test machine or use a staging setup without the challenge.';
         throw new Halt('login');
       }
-      setStep('login', 'PASS', { ms: lr.loginTotalMs });
+      if (!spec.storageState) setStep('login', 'PASS', { ms: lr.loginTotalMs });
     }
 
     // ---- 1. product discovery: homepage -> Electrical -> parent -> child categories ----
     current = 'discovery'; live.steps.discovery = 'RUNNING'; pushLive(); section('Homepage', 'Opening the homepage');
-    let t = Date.now(); J(1, 'RUNNING'); const r0 = await page.goto(cfg.targetUrl, { waitUntil: 'load' }); await settle();
+    let t = Date.now(); J(1, 'RUNNING'); const r0 = await page.goto(cfg.targetUrl, { waitUntil: 'load' }); await cfStop(r0, 'discovery'); await settle();
     if (!r0 || r0.status() >= 400) { await shot('error-discovery'); setStep('discovery', 'FAIL', { error: `Homepage returned HTTP ${r0 ? r0.status() : 'no response'}` }); throw new Halt('discovery'); }
     ev('step', { step: 'homepage', ms: Date.now() - t, ok: true, nav: true }); J(1, 'PASS'); J(2, 'RUNNING');
     const menu = page.locator('nav a, header a').filter({ hasText: new RegExp(`^\\s*${esc(navLabel)}\\s*$`, 'i') }).first();
@@ -287,7 +335,7 @@ export async function runCodSession(browser, spec, cfg, emit, run) {
     section('Cart', "Checking this user's cart");
     const cart = await readCartState(page, { cartUrl, pid: man.product.id, name: man.product.name, settle }); const cshot = await shot('cart-added');
     achecks.push(cart.present ? { name: "Product visible in this user's cart", status: 'PASS', detail: `cart shows "${man.product.name}"` } : cart.recognized && !cart.signin ? { name: "Product visible in this user's cart", status: 'FAILED', detail: 'the backend said OK but the product is NOT in the cart' } : { name: "Product visible in this user's cart", status: 'UNVERIFIED', detail: cart.signin ? 'the cart asks to sign in' : 'the cart layout could not be interpreted' });
-    if (cart.present) achecks.push(cart.qty == null ? { name: 'Quantity is 1', status: 'UNVERIFIED', detail: 'quantity not shown in a readable form' } : { name: 'Quantity is 1', status: cart.qty === 1 ? 'PASS' : 'FAILED', detail: `cart quantity ${cart.qty}` });
+    if (cart.present) achecks.push({ name: 'Cart quantity of this product', status: 'INFO', detail: cart.qty == null ? 'not shown in a readable form (any quantity is allowed; the checkout total decides)' : "cart quantity " + cart.qty + " (any quantity is allowed; the checkout total decides)" });
     const real = achecks.filter((c) => c.status !== 'INFO'), ast = real.some((c) => c.status === 'FAILED') ? 'FAIL' : real.some((c) => c.status === 'UNVERIFIED') ? 'UNVERIFIED' : 'PASS';
     setStep('add_to_cart', ast, { ms: addApi.ms, api: apiView(addApi), checks: achecks, screenshots: [cshot], ...(ast === 'FAIL' ? { error: achecks.filter((c) => c.status === 'FAILED').map((c) => `${c.name}: ${c.detail}`).join('; ') } : {}) });
     J(8, jFrom(ast));
@@ -322,19 +370,93 @@ export async function runCodSession(browser, spec, cfg, emit, run) {
     const after = await scanPayments(), sel = after.filter((m) => m.selected);
     const codOnly = after.some((m) => m.kind === 'cod' && m.selected) && sel.every((m) => m.kind === 'cod');
     const cshot2 = await shot('cod-checkout');
-    if (!codOnly) { setStep('place_order', 'UNVERIFIED', { reason: 'COD could not be confirmed as the ONLY selected payment method, so no order was placed.', checks: [{ name: 'Only COD selected', status: 'UNVERIFIED', detail: sel.map((m) => m.label).join(', ') || 'nothing appears selected' }], screenshots: [cshot2] }); await cleanupCart(); throw new Halt('place_order'); }
-    live.paymentMethod = 'COD'; J(10, 'PASS');
-    // checkout orders EVERYTHING in the cart: it must hold exactly the test product, and the real total must be below the limit
-    const sum = await page.evaluate(() => { const t = (document.querySelector('main') || document.body).innerText || ''; const n = t.match(/order summary[\s\S]{0,60}?(\d+)\s*items?/i) || t.match(/\b(\d+)\s*items?\b/i); const tot = t.match(/total(?:\s*amount)?\s*[:\-]?\s*(?:₹|rs\.?|inr)?\s*([\d,]+(?:\.\d+)?)/i); return { items: n ? Number(n[1]) : null, total: tot ? Number(tot[1].replace(/,/g, '')) : null }; }).catch(() => ({ items: null, total: null }));
-    const counts = [cart.otherProducts > 0 ? cart.otherProducts : null, sum.items].filter((x) => x != null);
-    if (counts.some((n) => n > 1)) { man.blockedReason = `The cart holds ${Math.max(...counts)} items, but checkout orders everything in the cart. Only the single test product may be ordered; other items are never removed or ordered. Empty the test account's cart and retry.`; await shot('cart-not-clean'); setStep('place_order', 'BLOCKED', { reason: man.blockedReason, screenshots: [cshot2] }); throw new Halt('place_order'); }
-    if (!counts.length) { setStep('place_order', 'UNVERIFIED', { reason: 'The number of items in the cart could not be read, so no order was placed (checkout would order the whole cart).', screenshots: [cshot2] }); await cleanupCart(); throw new Halt('place_order'); }
-    if (sum.total != null && sum.total >= limit) { man.blockedReason = `The checkout total ₹${sum.total} is not below ₹${limit}, so no order was placed.`; setStep('place_order', 'BLOCKED', { reason: man.blockedReason, screenshots: [cshot2] }); await cleanupCart(); throw new Halt('place_order'); }
+    if (!codOnly) { man.checkout = { payment: { status: 'UNVERIFIED', detail: 'COD could not be confirmed as the only selected payment method' }, verification: { status: 'NOT_REACHED' }, button: { status: 'NOT_REACHED' } }; setStep('place_order', 'UNVERIFIED', { reason: 'COD could not be confirmed as the ONLY selected payment method, so no order was placed.', checks: [{ name: 'Only COD selected', status: 'UNVERIFIED', detail: sel.map((m) => m.label).join(', ') || 'nothing appears selected' }], paymentOptions: after, paymentDiagnostics: await payDiagnostics(), screenshots: [cshot2] }); await cleanupCart(); throw new Halt('place_order'); }
+    live.paymentMethod = 'COD'; J(10, 'PASS'); man.checkout = { payment: { status: 'PASS', detail: 'Cash on delivery is the only selected payment method (read from the real checked / aria-checked state of each option)' }, verification: { status: 'NOT_REACHED' }, button: { status: 'NOT_REACHED' } };
+    // Checkout orders EVERYTHING in the cart, so the TOTAL of the whole order decides, never one product's price: several products and any quantities are fine,
+    // but the order total must be strictly below the limit. If no total can be read from the checkout page, nothing is ordered.
+    const sum = await readCheckoutAmounts();
+    const totalInr = sum.amounts.length ? Math.max(...sum.amounts.map((x) => x.amount)) : null;   // several amounts may be shown (subtotal, total, button): the HIGHEST one is used, so doubt can only block
+    man.cartSummary = { items: sum.items, totalInr, amountsSeen: sum.amounts, limitInr: limit };
+    man.notes.push("Checkout summary: " + (sum.items != null ? sum.items + " item(s), " : "number of items not shown, ") + (totalInr != null ? "order total ₹" + totalInr : "no readable total") + " (amounts seen: " + (sum.amounts.map((x) => x.src + " ₹" + x.amount).join('; ') || 'none') + ").");
+    if (totalInr == null) { man.blockedReason = 'The order total could not be read from the checkout page, so it cannot be verified as below ₹' + limit + '. No order was placed.'; await shot('total-unverified'); setStep('place_order', 'BLOCKED', { reason: man.blockedReason, checks: [{ name: 'Order total below ₹' + limit, status: 'BLOCKED', detail: 'no total amount found on the checkout page' }], screenshots: [cshot2] }); await cleanupCart(); throw new Halt('place_order'); }
+    if (totalInr >= limit) { man.blockedReason = 'The checkout total ₹' + totalInr + ' is not below ₹' + limit + ', so no order was placed.'; await shot('total-too-high'); setStep('place_order', 'BLOCKED', { reason: man.blockedReason, checks: [{ name: 'Order total below ₹' + limit, status: 'BLOCKED', detail: '₹' + totalInr + (sum.items != null ? ' for ' + sum.items + ' item(s)' : '') }], screenshots: [cshot2] }); await cleanupCart(); throw new Halt('place_order'); }
     // the real button reads "Place order · ₹N" once COD is selected; while it says "Pay ..." it is the ONLINE payment button and is never clicked
     const btn = page.locator('button, [role=button]').filter({ hasText: /^\s*(place (your )?order|confirm (your )?order|place cod order|complete order)\b/i }).filter({ hasNotText: /^\s*pay\b/i }).first();
     if (!(await btn.count())) { setStep('place_order', 'UNVERIFIED', { reason: 'No "Place order" button was found (a "Pay" button is never used), so no order was placed.', screenshots: [cshot2] }); await cleanupCart(); throw new Halt('place_order'); }
-    for (let k = 0; k < 24 && !(await btn.isEnabled().catch(() => false)); k++) await sleep(500);   // a bot check (Turnstile) may still be verifying: wait, never bypass
-    if (!(await btn.isEnabled().catch(() => false))) { man.blockedReason = 'The Place order button stayed disabled (a human-verification check is probably pending). It is never bypassed, so no order was placed.'; await shot('place-order-disabled'); setStep('place_order', 'BLOCKED', { reason: man.blockedReason, screenshots: [cshot2] }); await cleanupCart(); throw new Halt('place_order'); }
+    // ---- Human verification ("Verify you are human") and the Place order button ----
+    // This tool NEVER clicks, solves, scripts or bypasses the check, and never force-enables the button. It only WATCHES: it reads the widget's own status text, keeps the check and the
+    // button in view for the tester, and waits. Invisible browsers wait briefly (a self-completing check may finish); Visible windows wait up to the Cloudflare manual time.
+    // The widget lives in a cross-origin iframe inside a CLOSED shadow root, which document.querySelector cannot see (the real site proved it): the browser's frame list is used first.
+    const manualOk = !!(cfg.cloudflare && cfg.cloudflare.manual), manualMs = Number(cfg.cloudflare && cfg.cloudflare.manualMs) || 5 * 60000;
+    const widgetFrame = () => page.frames().find((f) => /challenges\.cloudflare\.com/i.test(f.url())) || null;
+    const widgetInDom = () => page.evaluate(() => !!document.querySelector('iframe[src*="challenges.cloudflare.com"], .cf-turnstile, [data-sitekey]') || /verify you are human/i.test(document.body.innerText || '')).catch(() => false);
+    const widgetShowing = async () => !!widgetFrame() || await widgetInDom();
+    const widgetState = async () => {
+      const f = widgetFrame(); if (!f) return { state: (await widgetInDom()) ? 'waiting' : 'none', text: '' };
+      const text = (await f.locator('body').innerText({ timeout: 1500 }).catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 120);   // reading only
+      return { state: classifyWidgetText(text), text };
+    };
+    // what else could keep the button disabled: empty required fields, invalid fields, visible validation messages
+    const inspectBlockers = () => page.evaluate(() => {
+      const vis = (e) => e.offsetParent !== null || e.getClientRects().length > 0;
+      const name = (e) => { const l = (e.id && document.querySelector('label[for="' + CSS.escape(e.id) + '"]')) || e.closest('label'); return ((l && l.innerText) || e.getAttribute('aria-label') || e.placeholder || e.name || e.id || 'unnamed field').replace(/\s+/g, ' ').trim().slice(0, 60); };
+      const fields = [];
+      for (const e of document.querySelectorAll('input, select, textarea')) {
+        if (!vis(e) || e.disabled || e.type === 'hidden' || e.type === 'radio') continue;
+        const req = e.required || e.getAttribute('aria-required') === 'true', empty = e.type === 'checkbox' ? !e.checked : !String(e.value || '').trim();
+        if (req && empty) fields.push(name(e) + ' (required, empty)'); else if (e.getAttribute('aria-invalid') === 'true') fields.push(name(e) + ' (invalid)');
+      }
+      const messages = [...document.querySelectorAll('[role=alert], .error, [class*="error" i]')].filter(vis).map((e) => (e.innerText || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 140);
+      return { fields: [...new Set(fields)].slice(0, 8), messages: [...new Set(messages)].slice(0, 4) };
+    }).catch(() => ({ fields: [], messages: [] }));
+    const widget = await widgetShowing(), waitMs = widget && manualOk ? manualMs : 12000, tWait = Date.now();
+    const hv = { seen: widget, state: widget ? 'waiting' : 'none', text: '' };
+    // A prompt for the PERSON: a banner inside the checkout window (it ignores the mouse, so it can never block a click or touch the check) and an ACTION NEEDED banner with a countdown in the dashboard.
+    const BANNER = '__lt_wait_banner';
+    const showBanner = (secs) => page.evaluate(({ id, secs }) => { let b = document.getElementById(id); if (!b) { b = document.createElement('div'); b.id = id; b.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#b45309;color:#fff;font:600 16px system-ui,sans-serif;padding:10px 16px;text-align:center;pointer-events:none'); document.documentElement.appendChild(b); }
+      b.textContent = 'LOAD-TEST AUTOMATION IS WAITING FOR YOU: tick "Verify you are human" in the checkout (' + secs + ' s left). The tool never ticks it for you.'; }, { id: BANNER, secs }).catch(() => {});
+    const hideBanner = () => page.evaluate((id) => { const b = document.getElementById(id); if (b) b.remove(); }, BANNER).catch(() => {});
+    if (widget && manualOk) { section('Checkout', HV_LABEL.waiting + ' in the browser window (the tool never clicks it)'); live.needsHuman = { until: tWait + waitMs }; pushLive(); }
+    // Visible windows: bring the window to the front and scroll so the person can SEE the check and the button. The order summary is its own scrolling panel: scrolling the page alone is not enough.
+    // Scrolling the check's own iframe element into view and then the button scrolls every scrollable ancestor, including that panel. Nothing is clicked.
+    const showToTester = async () => {
+      await page.bringToFront().catch(() => {});
+      const f = widgetFrame(); if (f) { const h = await f.frameElement().catch(() => null); if (h) await h.scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => {}); }
+      await btn.scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => {});
+    };
+    let lastShown = 0, lastState = '', tick = 0;
+    if (manualOk) { await showToTester(); lastShown = Date.now(); }
+    while (Date.now() - tWait < waitMs && !run.signal.aborted && !(await btn.isEnabled().catch(() => false))) {
+      await sleep(500); tick++;
+      if (widget && manualOk) await showBanner(Math.max(0, Math.round((waitMs - (Date.now() - tWait)) / 1000)));
+      if (widget && tick % 4 === 0) { const w = await widgetState(); hv.state = w.state; hv.text = w.text; if (w.state !== lastState) { lastState = w.state; if (manualOk) section('Checkout', HV_LABEL[w.state] || HV_LABEL.unknown); } }
+      if (manualOk && Date.now() - lastShown > 15000) { lastShown = Date.now(); await showToTester(); }   // repeat every 15 seconds in case the page re-rendered or scrolled
+    }
+    await hideBanner(); if (live.needsHuman) { live.needsHuman = null; pushLive(); }   // the evidence screenshots never show our banner
+    if (run.signal.aborted) { await cleanupCart(); throw new Error('Stopped by the user while waiting at checkout'); }   // Stop works during the manual wait: nothing is ordered, our cart item is removed
+    if (widget) { const w = await widgetState(); hv.state = w.state; hv.text = w.text; }
+    const enabledNow = await btn.isEnabled().catch(() => false);
+    if (!enabledNow) {
+      const waited = Math.round((Date.now() - tWait) / 1000), bl = await inspectBlockers();
+      const fieldNote = (bl.fields.length ? ' Required or invalid checkout field(s): ' + bl.fields.join('; ') + '.' : '') + (bl.messages.length ? ' The page says: ' + bl.messages.join(' | ') + '.' : '');
+      let vStatus, why;
+      if (widget && hv.state === 'failed') { vStatus = 'FAILED'; why = 'The "Verify you are human" check FAILED (the widget says: "' + hv.text + '"). The tool never retries, clicks or bypasses it, so no order was placed. If this keeps happening, Cloudflare is rejecting this test browser: AsureMart must give this machine authorized staging access (docs/AUTHORIZED-STAGING-ACCESS.md).'; }
+      else if (widget) {
+        vStatus = 'BLOCKED';
+        why = manualOk ? 'Human verification required: the "Verify you are human" check on the checkout page was not completed within ' + waited + ' seconds, so the Place order button stayed disabled. The tool never clicks or bypasses it, so no order was placed. Tick the box yourself in the browser window as soon as it opens, then run again.'
+                       : 'Human verification required: the checkout page shows a "Verify you are human" check, so the Place order button stays disabled. It is never clicked or bypassed, so no order was placed. Run again with "Visible windows" (Advanced settings) and tick the box yourself in the browser window.';
+        if (bl.fields.length) why += fieldNote;
+      } else { vStatus = 'NOT_REQUIRED'; why = 'The Place order button stayed disabled for ' + waited + ' seconds and no human-verification widget was found on the page.' + (fieldNote || ' No empty required field or validation message was found either, so the reason is unknown.') + ' It is never bypassed or force-enabled, so no order was placed.'; }
+      man.checkout = { ...man.checkout, verification: { status: vStatus, state: hv.state, detail: widget ? HV_LABEL[hv.state] + (hv.text ? ' ("' + hv.text + '")' : '') : HV_LABEL.none }, button: { status: 'BLOCKED', detail: 'disabled after ' + waited + ' s' + (bl.fields.length ? '; ' + bl.fields.join('; ') : '') } };
+      man.blockedReason = why; await shot('place-order-disabled');
+      setStep('place_order', 'BLOCKED', { reason: why, checks: [{ name: 'Human verification', status: vStatus === 'NOT_REQUIRED' ? 'INFO' : vStatus === 'FAILED' ? 'FAILED' : 'BLOCKED', detail: man.checkout.verification.detail }, { name: 'Place order button enabled', status: 'BLOCKED', detail: man.checkout.button.detail }], screenshots: [cshot2] });
+      await cleanupCart(); throw new Halt('place_order');
+    }
+    // enabled is not enough: it must also be visible and truly clickable (not covered by anything). A TRIAL click runs those checks WITHOUT clicking.
+    const visibleNow = await btn.isVisible().catch(() => false), clickable = visibleNow && await btn.click({ trial: true, timeout: 5000 }).then(() => true, () => false);
+    man.checkout = { ...man.checkout, verification: { status: widget ? 'PASS' : 'NOT_REQUIRED', state: hv.state, detail: widget ? 'The check was completed by the tester (widget: ' + (hv.text || HV_LABEL[hv.state]) + '); the Place order button became enabled' : HV_LABEL.none },
+      button: { status: clickable ? 'PASS' : 'BLOCKED', detail: clickable ? 'visible, enabled and clickable' : (visibleNow ? 'enabled but cannot be clicked (something covers it)' : 'enabled but not visible') } };
+    if (!clickable) { man.blockedReason = 'The Place order button is ' + (visibleNow ? 'enabled but cannot be clicked (another element covers it)' : 'enabled but not visible') + ', so no order was placed.'; await shot('place-order-disabled'); setStep('place_order', 'BLOCKED', { reason: man.blockedReason, checks: [{ name: 'Place order button actionable', status: 'BLOCKED', detail: man.checkout.button.detail }], screenshots: [cshot2] }); await cleanupCart(); throw new Halt('place_order'); }
     section('Checkout', 'Placing the COD test order'); J(11, 'RUNNING');
     const wo = watchApi(page, ['POST', 'PUT', 'PATCH'], /order|checkout|purchase/i); const tOrder = Date.now();
     await btn.click();
@@ -358,7 +480,7 @@ export async function runCodSession(browser, spec, cfg, emit, run) {
     if (/\b(upi|card|netbanking|wallet|razorpay|stripe|online)\b/i.test(orderApi.rawRequest)) ochecks.push({ name: 'Payment method in the request is COD', status: 'FAILED', detail: 'the request mentions a non-COD payment method' });
     else ochecks.push(/\b(cod|cash)\b/i.test(payChecks) ? { name: 'Payment method in the request/response is COD', status: 'PASS' } : { name: 'Payment method in the request/response is COD', status: 'INFO', detail: 'the payload does not name the method; the verified COD-only selection applies' });
     ochecks.push(oid ? { name: 'A real order ID was returned', status: 'PASS', detail: `${oid} (from ${src})` } : { name: 'A real order ID was returned', status: 'UNVERIFIED', detail: 'the response contains no order identifier' });
-    const oshot = oid ? (man.order = { id: oid, source: src, placedAt: new Date().toISOString(), payment: 'COD', priceInr: man.product.priceInr }, live.orderId = oid, await shot('order-placed')) : await shot('error-place-order');
+    const oshot = oid ? (man.order = { id: oid, source: src, placedAt: new Date().toISOString(), payment: 'COD', priceInr: man.product.priceInr, totalInr: man.cartSummary ? man.cartSummary.totalInr : null, items: man.cartSummary ? man.cartSummary.items : null }, live.orderId = oid, await shot('order-placed')) : await shot('error-place-order');
     const rl = ochecks.filter((c) => c.status !== 'INFO'), ost = rl.some((c) => c.status === 'FAILED') ? 'FAIL' : rl.some((c) => c.status === 'UNVERIFIED') ? 'UNVERIFIED' : 'PASS';
     setStep('place_order', ost, { ms: orderApi.ms, api: apiView(orderApi), checks: ochecks, screenshots: [cshot2, oshot], orderId: oid, ...(ost !== 'PASS' ? { error: rl.filter((c) => c.status !== 'PASS').map((c) => `${c.name}: ${c.detail}`).join('; ') } : {}) });
     J(12, jFrom(ost));

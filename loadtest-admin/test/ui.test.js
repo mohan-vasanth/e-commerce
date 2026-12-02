@@ -47,8 +47,10 @@ describe.skipIf(!browserInstalled() || !findFfmpeg())('simplified UI end to end'
     await page.click('button:has-text("Low load test")'); await page.fill('input[type=number] >> nth=0', '5'); await page.waitForSelector('text=Low testing needs 10 to 100 users');
     await page.click('button:has-text("Threshold test")'); await page.fill('input[type=number] >> nth=0', '5'); await page.waitForSelector('text=Threshold testing needs a maximum of 10 to 1,000');
     await page.click('button:has-text("Smoke test")');
-    expect(await page.locator('input[type=number] >> nth=0').isDisabled()).toBe(true);
+    expect(await page.locator('input[type=number] >> nth=0').isDisabled()).toBe(false);            // Smoke: a normal field that can be set to exactly 3 (no longer stuck disabled)
     expect(await page.locator('input[type=number] >> nth=0').inputValue()).toBe('3');
+    await page.fill('input[type=number] >> nth=0', '4'); await page.waitForSelector('text=Smoke testing uses exactly 3 users');
+    await page.fill('input[type=number] >> nth=0', '3'); expect(await page.locator('text=Smoke testing uses exactly 3 users').count()).toBe(0);   // switching modes never leaves a stale value
     expect(await start.isDisabled()).toBe(true);                                                    // permission box not ticked yet
     await page.check('label:has-text("explicit permission") input'); expect(await start.isDisabled()).toBe(false);
 

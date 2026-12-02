@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { call } from './api.js';
 import { attachLive } from './liveVideo.js';
-import { Tile, Chart, fmtMs, fmtT, Badge } from './ui.jsx';
-import { JourneyRail, LiveMetrics, ApiMonitor, LiveShot } from './LiveControl.jsx';
+import { Tile, Chart, fmtMs, fmtT, Badge, statusText } from './ui.jsx';
+import { JourneyRail, LiveMetrics, ApiMonitor, LiveShot, WorkerTable, CloudflarePanel } from './LiveControl.jsx';
 
 const STATUS_WORD = { running: 'Active', waiting: 'Waiting', finished: 'Completed', failed: 'Failed', 'not-started': 'Never started', starting: 'Starting' };
 const STATUS_KIND = { running: 'running', finished: 'completed', failed: 'failed', waiting: 'stopped', starting: 'running', 'not-started': 'stopped' };
@@ -38,12 +38,15 @@ function CodLive({ sessions }) {
   const readiness = rows.some((s) => s.cod.mode === 'readiness');
   return (
     <div className="card"><h3>COD order &amp; cancellation: live progress per user</h3>
+      {rows.filter((s) => s.cod.needsHuman).map((s) => { const left = Math.max(0, Math.round((s.cod.needsHuman.until - Date.now()) / 1000)); return (
+        <div key={`h${s.id}`} className="callout" role="alert" style={{ borderWidth: 2 }}><b>⏳ ACTION NEEDED for {s.id}: tick "Verify you are human" in the test browser window.</b>
+          <p className="small">The checkout window is waiting for you. Look for the orange banner at the top of that window (check your taskbar if it is behind other windows). The tool never ticks the box for you; once you do, it places the test order and cancels it. About {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left, or press Stop.</p></div>); })}
       {readiness && <p className="warnline">Readiness check only: no approved test account was provided, so nothing is signed into, added to a cart or ordered.</p>}
       <div className="scroll"><table className="codlive"><thead><tr><th>User</th><th>Product</th>{COD_COLS.filter(([k]) => rows.some((s) => s.cod.steps[k] !== undefined)).map(([k, l]) => <th key={k}>{l}</th>)}<th>Order ID</th><th>Payment</th><th>Order status</th><th>API ms (add / order / cancel)</th><th>Shots</th><th>Error</th></tr></thead><tbody>
         {rows.map((s) => { const c = s.cod; return (
           <tr key={s.id}><td><b>{s.id}</b></td>
             <td style={{ whiteSpace: 'normal' }}>{c.product ? <>{c.product.name}<div className="muted small">₹{c.product.priceInr} · {c.product.id}</div></> : <span className="muted">discovering...</span>}</td>
-            {COD_COLS.filter(([k]) => rows.some((x) => x.cod.steps[k] !== undefined)).map(([k]) => <td key={k}><Badge kind={CHIP[c.steps[k]] || 'stopped'}>{c.steps[k] || '-'}</Badge></td>)}
+            {COD_COLS.filter(([k]) => rows.some((x) => x.cod.steps[k] !== undefined)).map(([k]) => <td key={k}><Badge kind={CHIP[c.steps[k]] || 'stopped'}>{statusText(c.steps[k]) || '-'}</Badge></td>)}
             <td>{c.orderId || '-'}</td><td>{c.paymentMethod || '-'}</td><td>{c.orderStatus || '-'}</td><td>{[c.apiMs.add, c.apiMs.order, c.apiMs.cancel].map((v) => (v == null ? '-' : v)).join(' / ')}</td><td>{c.shots}</td>
             <td className="err" style={{ whiteSpace: 'normal' }}>{c.error || ''}</td></tr>); })}</tbody></table></div>
     </div>
@@ -93,7 +96,9 @@ export default function Monitor({ run, onStop }) {
         <a className="btn" href="#live-users">View individual users</a><a className="btn" href="#live-api">View API requests</a><a className="btn" href="#live-errors">View errors</a>
         <a className="btn" href="#" onClick={(e) => { e.preventDefault(); document.querySelector('.tabs button:nth-child(2)')?.click(); }}>View reports</a></div></div>
 
+      {run?.cloudflare?.length > 0 && <CloudflarePanel runId={run.id} running={running} />}
       <LiveMetrics run={run} counts={counts} />
+      <WorkerTable workers={run?.workers} />
       <p className="muted small">Active/Completed/Failed count <b>users</b> (browsers). Journeys, page loads and HTTP requests are counted separately.</p>
 
       {run?.config?.journey === 'cod' && <JourneyRail sessions={sessions} />}

@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { performLogin, scrub, categorize, sleep, visible } from './session.js';
+import { cloudflareGate, cfEventPayload } from './cloudflare.js';
 import { esc, idFromUrl, safeUrl, redact, roll, watchApi as kitWatch, readCartState } from './kit.js';
 
 const LABELS = { login: 'Sign in', homepage: 'Homepage', navigation: 'Electrical navigation', parent_category: 'Parent category', child_category: 'Child category', product: 'Product details', add_to_cart: 'Add to cart', remove: 'Remove from cart' };
@@ -42,6 +43,12 @@ export async function runEvidenceSession(browser, spec, cfg, emit, run) {
     return r;
   };
   const section = (s, a) => track({ section: s, action: a });
+  /** Waits for a legitimate Cloudflare verification; if it does not succeed the journey stops here with the exact reason. Never clicks, refreshes or retries. */
+  const cfStop = async (resp, stepId) => {
+    const cf = await cloudflareGate(page, { resp, cfg: cfg.cloudflare, signal: run.signal, onState: (s) => section('Cloudflare', `Verification: ${s.label}${s.manualWait ? ' (waiting for the authorized tester)' : ''}`) });
+    if (cf.state !== 'none') ev('cloudflare', cfEventPayload(cf, spec.id));
+    if (!cf.ok) { man.cloudflareBlocked = true; await shot('error-cloudflare'); rec(stepId, 'FAILED', { error: cf.message, category: 'bot_protection' }); throw new Check('stop', stepId); }
+  };
 
   const watchApi = (methods, pathRe) => kitWatch(page, methods, pathRe);
   const apiView = (a) => (a ? { method: a.method, url: a.url, status: a.status, ms: a.ms, requestBody: a.requestBody, responseBody: a.responseBody } : null);
@@ -58,7 +65,7 @@ export async function runEvidenceSession(browser, spec, cfg, emit, run) {
     const bad = man.steps.find((s) => s.status === 'FAILED') || man.steps.find((s) => s.status === 'UNVERIFIED');
     const message = bad ? scrub(`${bad.label}: ${bad.error || bad.details || (bad.checks || []).filter((c) => c.status !== 'PASS' && c.status !== 'INFO').map((c) => `${c.name} ${c.status}${c.detail ? ' (' + c.detail + ')' : ''}`).join('; ') || bad.status}`, spec) : '';
     if (man.verdict === 'PASS') ev('journey_ok', { journeyMs: Date.now() - t0, ordered: false });
-    else if (man.verdict === 'FAILED') ev('journey_failed', { category: bad && /Add|Remove/.test(bad.label) ? 'functional_failure' : 'navigation_failure', step: bad ? bad.id : 'journey', message });
+    else if (man.verdict === 'FAILED') ev('journey_failed', { category: man.cloudflareBlocked ? 'bot_protection' : bad && /Add|Remove/.test(bad.label) ? 'functional_failure' : 'navigation_failure', step: bad ? bad.id : 'journey', message });
     else ev('journey_unverified', { step: bad ? bad.id : 'journey', message });
     const add = man.steps.find((s) => s.id === 'add_to_cart'), rem = man.steps.find((s) => s.id === 'remove');
     ev('evidence_done', { verdict: man.verdict, add: add && add.status, remove: rem && rem.status, product: man.product && man.product.name });
@@ -77,15 +84,16 @@ export async function runEvidenceSession(browser, spec, cfg, emit, run) {
 
     if (E.requireLogin) {
       current = 'login'; section('Login', 'Signing in with this user\'s own test account');
-      await page.goto(cfg.targetUrl, { waitUntil: 'load' }); await settle();   // sign-in starts from the homepage (the login link is found there)
+      const rLogin = await page.goto(cfg.targetUrl, { waitUntil: 'load' }); await cfStop(rLogin, 'login'); await settle();   // sign-in starts from the homepage (the login link is found there)
       const lr = await performLogin(page, spec, { ...cfg }, () => {});
+      if (lr.cloudflare) ev('cloudflare', cfEventPayload(lr.cloudflare, spec.id));
       if (!lr.ok) { await shot('error-login'); rec('login', 'FAILED', { error: scrub(lr.message, spec), category: lr.category }); throw new Check('stop', 'login'); }
       rec('login', 'PASS', { ms: lr.loginTotalMs });
     }
 
     // 1. homepage
     current = 'homepage'; section('Homepage', 'Opening the homepage');
-    let t = Date.now(); const r0 = await page.goto(cfg.targetUrl, { waitUntil: 'load' }); await settle();
+    let t = Date.now(); const r0 = await page.goto(cfg.targetUrl, { waitUntil: 'load' }); await cfStop(r0, 'homepage'); await settle();
     if (!r0 || r0.status() >= 400) { await shot('error-homepage'); rec('homepage', 'FAILED', { error: `Homepage returned HTTP ${r0 ? r0.status() : 'no response'}`, ms: Date.now() - t }); throw new Check('stop', 'homepage'); }
     rec('homepage', 'PASS', { ms: Date.now() - t, screenshots: [await shot('homepage')] });
 

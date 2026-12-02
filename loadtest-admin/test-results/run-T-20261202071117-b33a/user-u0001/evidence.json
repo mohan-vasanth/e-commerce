@@ -1,0 +1,172 @@
+{
+  "journey": "cod",
+  "sessionId": "u0001",
+  "runId": "T-20261202071117-b33a",
+  "userId": "u0001",
+  "account": "",
+  "mode": "readiness",
+  "startedAt": "2026-12-02T07:11:17.536Z",
+  "endedAt": "2026-12-02T07:11:30.070Z",
+  "product": {
+    "id": "prd_06gvdkjzj5yt50ewfdmdx0jj08",
+    "name": "1.5 Sqmm House Wiring Cable",
+    "priceInr": 1471,
+    "priceText": "₹1,471",
+    "listingPrice": 1471,
+    "availability": "In stock",
+    "url": "https://pp.asuremart.com/p/prd_06gvdkjzj5yt50ewfdmdx0jj08/1-5-sqmm-house-wiring-cable",
+    "limitInr": 10000,
+    "category": "House Wires & Cables"
+  },
+  "order": null,
+  "paymentMethod": null,
+  "orderStatus": null,
+  "apis": {},
+  "steps": [
+    {
+      "id": "discovery",
+      "label": "Product discovery",
+      "status": "PASS",
+      "at": "2026-12-02T07:11:22.809Z",
+      "details": "Explored 1 child category: House Wires & Cables (8 products, 7 eligible)",
+      "explored": [
+        {
+          "category": "House Wires & Cables",
+          "products": 8,
+          "eligible": 7,
+          "priceAtOrAboveLimit": 1,
+          "outOfStock": 0,
+          "priceUnreadable": 0
+        }
+      ]
+    },
+    {
+      "id": "eligibility",
+      "label": "Product eligibility (price below ₹10,000)",
+      "status": "PASS",
+      "at": "2026-12-02T07:11:29.979Z",
+      "details": "\"1.5 Sqmm House Wiring Cable\" is displayed at ₹1471, strictly below ₹10000; 1 product(s) at or above the limit were never selected",
+      "rejected": [],
+      "checks": [
+        {
+          "name": "Displayed price below ₹10,000",
+          "status": "PASS",
+          "detail": "₹1471"
+        },
+        {
+          "name": "In stock",
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "label": "Product details",
+      "status": "PASS",
+      "at": "2026-12-02T07:11:30.070Z",
+      "checks": [
+        {
+          "name": "Product name",
+          "status": "PASS",
+          "detail": "1.5 Sqmm House Wiring Cable"
+        },
+        {
+          "name": "Product ID",
+          "status": "PASS",
+          "detail": "prd_06gvdkjzj5yt50ewfdmdx0jj08"
+        },
+        {
+          "name": "Displayed price",
+          "status": "PASS",
+          "detail": "₹1471 (₹1,471)"
+        },
+        {
+          "name": "Availability",
+          "status": "PASS",
+          "detail": "In stock, Add to cart enabled"
+        }
+      ],
+      "screenshots": [
+        "product-details.png"
+      ],
+      "product": {
+        "id": "prd_06gvdkjzj5yt50ewfdmdx0jj08",
+        "name": "1.5 Sqmm House Wiring Cable",
+        "priceInr": 1471,
+        "priceText": "₹1,471",
+        "listingPrice": 1471,
+        "availability": "In stock",
+        "url": "https://pp.asuremart.com/p/prd_06gvdkjzj5yt50ewfdmdx0jj08/1-5-sqmm-house-wiring-cable",
+        "limitInr": 10000,
+        "category": "House Wires & Cables"
+      }
+    },
+    {
+      "id": "add_to_cart",
+      "label": "Add to Cart",
+      "status": "SKIPPED",
+      "at": "2026-12-02T07:11:30.070Z",
+      "reason": "No approved staging test account was provided, and no saved sign-in session was selected or uploaded. Readiness check only: no cart, checkout or order action is performed. Being signed in to the website in your normal Chrome/Edge does not count: the test browser is a separate browser with its own empty cookie jar, and cookies are never copied from your normal browser. Sign in once yourself in the test browser (node scripts/save-session.mjs <site-url> session-1.json), select that saved session in the dashboard, then run again."
+    },
+    {
+      "id": "cod_available",
+      "label": "COD availability",
+      "status": "SKIPPED",
+      "at": "2026-12-02T07:11:30.070Z",
+      "reason": "No approved staging test account was provided, and no saved sign-in session was selected or uploaded. Readiness check only: no cart, checkout or order action is performed. Being signed in to the website in your normal Chrome/Edge does not count: the test browser is a separate browser with its own empty cookie jar, and cookies are never copied from your normal browser. Sign in once yourself in the test browser (node scripts/save-session.mjs <site-url> session-1.json), select that saved session in the dashboard, then run again."
+    },
+    {
+      "id": "place_order",
+      "label": "COD order placement",
+      "status": "SKIPPED",
+      "at": "2026-12-02T07:11:30.070Z",
+      "reason": "No approved staging test account was provided, and no saved sign-in session was selected or uploaded. Readiness check only: no cart, checkout or order action is performed. Being signed in to the website in your normal Chrome/Edge does not count: the test browser is a separate browser with its own empty cookie jar, and cookies are never copied from your normal browser. Sign in once yourself in the test browser (node scripts/save-session.mjs <site-url> session-1.json), select that saved session in the dashboard, then run again."
+    },
+    {
+      "id": "verify_order",
+      "label": "Order verification (My Orders)",
+      "status": "SKIPPED",
+      "at": "2026-12-02T07:11:30.070Z",
+      "reason": "No approved staging test account was provided, and no saved sign-in session was selected or uploaded. Readiness check only: no cart, checkout or order action is performed. Being signed in to the website in your normal Chrome/Edge does not count: the test browser is a separate browser with its own empty cookie jar, and cookies are never copied from your normal browser. Sign in once yourself in the test browser (node scripts/save-session.mjs <site-url> session-1.json), select that saved session in the dashboard, then run again."
+    },
+    {
+      "id": "cancel_order",
+      "label": "Order cancellation",
+      "status": "SKIPPED",
+      "at": "2026-12-02T07:11:30.070Z",
+      "reason": "No approved staging test account was provided, and no saved sign-in session was selected or uploaded. Readiness check only: no cart, checkout or order action is performed. Being signed in to the website in your normal Chrome/Edge does not count: the test browser is a separate browser with its own empty cookie jar, and cookies are never copied from your normal browser. Sign in once yourself in the test browser (node scripts/save-session.mjs <site-url> session-1.json), select that saved session in the dashboard, then run again."
+    },
+    {
+      "id": "verify_cancel",
+      "label": "Cancellation verification",
+      "status": "SKIPPED",
+      "at": "2026-12-02T07:11:30.070Z",
+      "reason": "No approved staging test account was provided, and no saved sign-in session was selected or uploaded. Readiness check only: no cart, checkout or order action is performed. Being signed in to the website in your normal Chrome/Edge does not count: the test browser is a separate browser with its own empty cookie jar, and cookies are never copied from your normal browser. Sign in once yourself in the test browser (node scripts/save-session.mjs <site-url> session-1.json), select that saved session in the dashboard, then run again."
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "product-details",
+      "file": "product-details.png",
+      "size": 307802,
+      "at": "2026-12-02T07:11:30.070Z",
+      "url": "https://pp.asuremart.com/p/prd_06gvdkjzj5yt50ewfdmdx0jj08/1-5-sqmm-house-wiring-cable",
+      "runId": "T-20261202071117-b33a",
+      "userId": "u0001",
+      "productId": "prd_06gvdkjzj5yt50ewfdmdx0jj08",
+      "productName": "1.5 Sqmm House Wiring Cable",
+      "orderId": null
+    }
+  ],
+  "notes": [
+    "No approved staging test account was provided, and no saved sign-in session was selected or uploaded. Readiness check only: no cart, checkout or order action is performed. Being signed in to the website in your normal Chrome/Edge does not count: the test browser is a separate browser with its own empty cookie jar, and cookies are never copied from your normal browser. Sign in once yourself in the test browser (node scripts/save-session.mjs <site-url> session-1.json), select that saved session in the dashboard, then run again."
+  ],
+  "verdict": "BLOCKED",
+  "cleanup": null,
+  "blockedReason": "No approved staging test account was provided, and no saved sign-in session was selected or uploaded. Readiness check only: no cart, checkout or order action is performed. Being signed in to the website in your normal Chrome/Edge does not count: the test browser is a separate browser with its own empty cookie jar, and cookies are never copied from your normal browser. Sign in once yourself in the test browser (node scripts/save-session.mjs <site-url> session-1.json), select that saved session in the dashboard, then run again.",
+  "browser": "Chromium 159.0.8154.6",
+  "host": "pp.asuremart.com",
+  "workerHost": "DESKTOP-USP602N",
+  "workerId": "local",
+  "worker": "local"
+}

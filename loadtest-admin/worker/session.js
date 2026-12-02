@@ -34,7 +34,9 @@ export async function performLogin(page, spec, cfg, setStep = () => {}) {
   setStep('open_login');
   const passSel = cfg.passwordSelector || DEFAULT_PASS_SEL;
   if (cfg.loginPath) {
-    await page.goto(new URL(cfg.loginPath, cfg.targetUrl).toString(), { waitUntil: 'load' });
+    const lresp = await page.goto(new URL(cfg.loginPath, cfg.targetUrl).toString(), { waitUntil: 'load' });
+    const lcf = await cloudflareGate(page, { resp: lresp, cfg: cfg.cloudflare });
+    if (!lcf.ok) return { ok: false, category: 'bot_protection', message: lcf.message, cloudflare: lcf };
   } else if (!(await visible(page.locator(passSel)))) {
     const link = page.getByRole('link', { name: LOGIN_LINK }).first();
     const btn = page.getByRole('button', { name: LOGIN_LINK }).first();
@@ -74,6 +76,7 @@ export async function performLogin(page, spec, cfg, setStep = () => {}) {
   return { ok: true, loginResponseMs, loginTotalMs };
 }
 
+import { cloudflareGate, cfEventPayload } from './cloudflare.js';
 const CHALLENGE = 'iframe[src*="challenges.cloudflare.com"], #challenge-form, #cf-challenge-running';
 const DEFAULT_OTP_SEL = 'input[autocomplete="one-time-code"], input[inputmode="numeric"], input[name*="code" i]';
 
@@ -83,7 +86,9 @@ export async function performOtpLogin(page, spec, cfg, setStep = () => {}) {
   const bad = (category, message) => ({ ok: false, category, message });
   const blocked = async () => (await visible(page.locator(CHALLENGE)));
   setStep('open_login');
-  await page.goto(new URL(cfg.loginPath || '/account/sign-in', cfg.targetUrl).toString(), { waitUntil: 'load' });
+  const oresp = await page.goto(new URL(cfg.loginPath || '/account/sign-in', cfg.targetUrl).toString(), { waitUntil: 'load' });
+  const ocf = await cloudflareGate(page, { resp: oresp, cfg: cfg.cloudflare });
+  if (!ocf.ok) return bad('bot_protection', ocf.message);
   const emailLoc = page.locator(cfg.usernameSelector || 'input[type="email"]').first();
   await emailLoc.waitFor({ state: 'visible' });
   await emailLoc.fill(spec.username);
@@ -161,6 +166,9 @@ export async function runSession(browser, spec, cfg, emit, run) {
     // 1. open the target website — real page load time from the browser's Navigation Timing
     setStep('open_site');
     const resp = await page.goto(cfg.targetUrl, { waitUntil: 'load' });
+    const cf = await cloudflareGate(page, { resp, cfg: cfg.cloudflare, signal: run.signal, onState: (s) => track({ action: `Cloudflare verification: ${s.label}${s.manualWait ? ' (waiting for the authorized tester)' : ''}` }) });   // waited for, never clicked or retried
+    if (cf.state !== 'none') ev('cloudflare', cfEventPayload(cf, spec.id));
+    if (!cf.ok) return fail('bot_protection', cf.message);
     const pageLoadMs = await page.evaluate(() => {
       const n = performance.getEntriesByType('navigation')[0];
       return n ? Math.round(n.loadEventEnd - n.startTime) : null;
@@ -170,7 +178,7 @@ export async function runSession(browser, spec, cfg, emit, run) {
 
     setStep('login');
     const lr = await performLogin(page, spec, cfg, setStep);
-    if (!lr.ok) return fail(lr.category, lr.message);
+    if (!lr.ok) { if (lr.cloudflare) ev('cloudflare', cfEventPayload(lr.cloudflare, spec.id)); return fail(lr.category, lr.message); }
     ev('login_ok', { loginResponseMs: lr.loginResponseMs, loginTotalMs: lr.loginTotalMs });
 
     // 5. stay logged in & concurrently active until the test ends; detect freezes/crashes

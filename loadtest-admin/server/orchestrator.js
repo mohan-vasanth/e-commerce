@@ -28,6 +28,11 @@ async function wfetch(w, p, opts = {}, timeoutMs = 10000) {
   return { status: r.status, body };
 }
 
+import { classifyWorker, workerView, healthPath } from './worker-health.js';
+import { codScenarioAllowed, COD_SCENARIO_ERROR } from '../lib/cod-policy.js';
+import { analyzeStorageState, recordCheck } from './sessions.js';
+import { authStatus } from '../worker/auth-check.js';
+
 export class Orchestrator extends EventEmitter {
   constructor(cfg, db) {
     super();
@@ -35,23 +40,32 @@ export class Orchestrator extends EventEmitter {
   }
 
   // ---- workers ----
-  async ensureLocalWorker() {
-    if (this.localWorker && this.localWorker.proc.exitCode === null) return this.localWorker.w;
+  /** Starts the local browser worker once. Concurrent callers (a run, a discovery and the health panel) share the same start-up instead of each spawning a worker. */
+  ensureLocalWorker() {
+    if (this.localWorker && this.localWorker.proc.exitCode === null) return Promise.resolve(this.localWorker.w);
+    if (!this.localStarting) this.localStarting = this.startLocalWorker().finally(() => { this.localStarting = null; });
+    return this.localStarting;
+  }
+
+  async startLocalWorker() {
     const token = crypto.randomBytes(24).toString('hex'), port = await freePort();
     const proc = spawn(process.execPath, [path.join(this.cfg.root, 'worker', 'agent.js')], {
       env: { ...process.env, WORKER_TOKEN: token, WORKER_PORT: String(port), WORKER_HOST: '127.0.0.1', WORKER_ALLOWED_HOSTS: this.cfg.allowedHosts.join(','), ...(this.cfg.workerMaxSessions ? { WORKER_MAX_SESSIONS: this.cfg.workerMaxSessions } : {}) },
       stdio: process.env.LT_WORKER_LOG ? 'inherit' : 'ignore', windowsHide: false,
     });
     const w = { id: 'local', kind: 'local', url: `http://127.0.0.1:${port}`, token };
-    this.localWorker = { proc, w };
-    for (let i = 0; i < 40; i++) { try { const r = await wfetch(w, '/health', {}, 1000); if (r.status === 200) return w; } catch { /* starting */ } await sleep(250); }
-    proc.kill(); throw new Error('Local browser worker failed to start');
+    this.localStartingProc = proc;                       // known to shutdown(), but NOT handed to anyone until it answers
+    for (let i = 0; i < 40; i++) {
+      try { const r = await wfetch(w, '/health', {}, 1000); if (r.status === 200) { this.localWorker = { proc, w }; this.localStartingProc = null; return w; } } catch { /* starting */ }
+      await sleep(250);
+    }
+    this.localStartingProc = null; proc.kill(); throw new Error('Local browser worker failed to start');
   }
 
   async resolveWorkers(mode) {
     if (mode === 'distributed') {
       if (!this.cfg.workerUrls.length) throw new Error('Distributed mode needs WORKER_URLS configured');
-      return this.cfg.workerUrls.map((url, i) => ({ id: `worker-${i + 1}`, kind: 'remote', url: url.replace(/\/$/, ''), token: this.cfg.workerToken }));
+      return this.cfg.workerUrls.map((url, i) => ({ id: `worker-${i + 1}`, kind: 'remote', url: url.replace(/\/$/, ''), token: this.cfg.workerTokens[i] || this.cfg.workerToken }));
     }
     return [await this.ensureLocalWorker()];
   }
@@ -63,30 +77,56 @@ export class Orchestrator extends EventEmitter {
     return rows.some((r) => { try { const c = JSON.parse(r.config_json); return c.journey === 'cod' && c.cod && c.cod.mode === 'full' && c.users === 1; } catch { return false; } });
   }
   codGateIssues(d) {
+    if (d.journey === 'cod' && !codScenarioAllowed(d.scenario)) return [COD_SCENARIO_ERROR];   // checked again here (preflight and start), not only in validation
     if (d.journey !== 'cod' || !d.accounts || d.accounts.length === 0 || d.users <= 1) return [];
     let host = ''; try { host = new URL(d.targetUrl).hostname; } catch { return []; }
     return this.codUnlocked(host) ? [] : ['Multi-user COD testing is locked. Run ONE user first: it unlocks for this website only after a single-user COD order and cancellation run PASSES.'];
   }
 
-  async preflight(d) {
+  /** Live check that a saved session is really signed in (one read-only page load on the local worker). Returns { state, reason, evidence } and never throws. */
+  async validateSession({ targetUrl, storageState }) {
+    try {
+      const w = await this.ensureLocalWorker();
+      const r = await wfetch(w, '/validate-session', { method: 'POST', body: JSON.stringify({ targetUrl, storageState }) }, 70000);
+      if (r.status === 200) return r.body;
+      return { state: 'unverified', reason: r.status === 409 ? 'The browser worker is busy with another test or discovery. Try again when it has finished.' : `The sign-in check could not run (${r.body.error || 'HTTP ' + r.status}).`, evidence: [] };
+    } catch (e) { return { state: 'unverified', reason: 'The sign-in check could not reach the browser worker.', evidence: [] }; }
+  }
+
+  async preflight(d, { sessions = true } = {}) {
     const issues = [...this.codGateIssues(d)], info = [];
     let workers;
     try { workers = await this.resolveWorkers(d.mode); } catch (e) { return { ok: false, issues: [e.message], workers: [] }; }
-    let total = 0;
+    let total = 0; const excluded = [];
     for (const w of workers) {
-      try {
-        const { status, body } = await wfetch(w, `/health?mode=${d.mode === 'headed' ? 'headed' : 'headless'}&journey=${d.journey === 'login' || !d.journey ? 'login' : 'shopping'}`, {}, 5000);
-        if (status !== 200) throw new Error(`HTTP ${status}`);
-        w.capacity = body.capacity; w.resources = body.resources; w.browserInstalled = body.browserInstalled;
-        if (!body.browserInstalled) issues.push(`${w.id}: Playwright Chromium not installed (npx playwright install chromium)`);
-        else total += body.capacity.max;
-        info.push({ id: w.id, kind: w.kind, maxSessions: body.capacity.max, cpus: body.capacity.cpus, freeMb: body.capacity.freeMb, cpuPct: body.resources.cpuPct, memPct: body.resources.memPct });
-      } catch (e) { issues.push(`${w.id}: unreachable (${e.message})`); }
+      const t = Date.now(); let res;
+      try { const r = await wfetch(w, healthPath(d.mode), {}, 5000); res = { status: r.status, body: r.body, rttMs: Date.now() - t }; }
+      catch (e) { res = { error: (e.cause && e.cause.code) || e.message }; }
+      const cls = classifyWorker(res); const view = workerView(w, res, cls);
+      w.health = cls; w.hostname = view.hostname;
+      if (res.body && res.body.capacity) { w.capacity = res.body.capacity; w.resources = res.body.resources; w.browserInstalled = res.body.browserInstalled; }
+      if (cls.state === 'no-browser') issues.push(`${w.id}: ${cls.reason}`);
+      if (cls.usable) total += w.capacity.max; else excluded.push(`${w.id}: ${cls.reason}`);
+      info.push(view);
     }
-    if (total < d.users) issues.push(`Insufficient browser capacity: ${d.users} sessions requested but workers can safely host ${total}. Add workers (distributed mode) or reduce users.`);
+    // A worker that cannot be used simply adds no capacity. The run goes ahead only if the HEALTHY workers can safely host every browser.
+    if (total < d.users) issues.push(`Insufficient browser capacity: ${d.users} sessions requested but the healthy workers can safely host ${total}.${excluded.length ? ` Not usable: ${excluded.join('; ')}.` : ''} Add workers (distributed mode) or reduce users.`);
     try { const r = await fetch(d.targetUrl, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(10000) }); info.push({ target: 'reachable', httpStatus: r.status }); }
     catch (e) { issues.push(`Target URL not reachable (${e.cause?.code || e.message})`); }
-    return { ok: issues.length === 0, issues, workers: info, totalCapacity: total, _workers: workers };
+    // COD with saved sessions: show the sign-in result BEFORE anything starts. A bad session is reported as BLOCKED by the journey itself; here it is a clear warning.
+    const sessionInfo = []; const warnings = excluded.length && total >= d.users ? excluded.map((x) => `${x} (not used for this run)`) : [];
+    if (sessions && d.journey === 'cod' && issues.length === 0) {
+      let host = ''; try { host = new URL(d.targetUrl).hostname; } catch { /* validated elsewhere */ }
+      for (const a of (d.accounts || []).filter((x) => x.storageState).slice(0, 5)) {
+        const st = analyzeStorageState(a.storageState, host);
+        const live = st.state === 'ok' ? await this.validateSession({ targetUrl: d.targetUrl, storageState: a.storageState }) : { state: st.state === 'expired' ? 'not-signed-in' : 'unverified', reason: st.reason, evidence: [] };
+        const status = authStatus(live, { expiredCookies: st.expiredCookies, fileState: st.state });
+        sessionInfo.push({ account: a.username, fileCheck: st.state, state: live.state, status, reason: live.reason, evidence: live.evidence || [] });
+        recordCheck(this.cfg.sessionsDir, `${a.username}.json`, { status, state: live.state, reason: live.reason });
+        if (live.state !== 'valid') warnings.push(`Sign-in session "${a.username}" is ${status}: ${live.reason} The COD journey will be BLOCKED and nothing will be ordered.`);
+      }
+    }
+    return { ok: issues.length === 0, issues, warnings, sessions: sessionInfo, checkedAt: new Date().toISOString(), workers: info, totalCapacity: total, _workers: workers };
   }
 
   // ---- run lifecycle ----
@@ -98,7 +138,7 @@ export class Orchestrator extends EventEmitter {
     const gate = this.codGateIssues(d); if (gate.length) { const e = new Error(gate.join('; ')); e.status = 400; e.issues = gate; throw e; }
     this.current = { finished: false, starting: true }; // lock immediately (prevents duplicate concurrent starts)
     try {
-      const pf = await this.preflight(d);
+      const pf = await this.preflight(d, { sessions: false });   // capacity is re-checked right now; the sign-in check ran in the dialog and the journey verifies it again
       if (!pf.ok) { const e = new Error(pf.issues.join('; ')); e.status = 422; e.issues = pf.issues; throw e; }
       const id = `T-${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}-${crypto.randomBytes(2).toString('hex')}`;
       const rampMs = Math.round(d.rampUpMinutes * 60000), durationMs = Math.round(d.durationMinutes * 60000), timeoutMs = d.timeoutSeconds * 1000;
@@ -111,7 +151,7 @@ export class Orchestrator extends EventEmitter {
         ...(d.journey === 'evidence' ? { evidence: d.evidence, shop: { depth: 'evidence' } } : {}),
         ...(d.journey === 'shopping' ? { shop: { ...d.shop, paymentFields: (d.shop.paymentFields || []).map((f) => ({ selector: f.selector, value: '***' })) }, sandboxConfirmed: !!d.sandboxConfirmed } : {}),
       };
-      const workers = pf._workers.filter((w) => w.browserInstalled).map((w) => ({ ...w, assigned: 0, cap: w.capacity.max, cursor: 0, done: false, failures: 0, sessions: [], ids: new Set() }));
+      const workers = pf._workers.filter((w) => w.health && w.health.usable).map((w) => ({ ...w, assigned: 0, cap: w.capacity.max, cursor: 0, rcursor: 0, done: false, failures: 0, sessions: [], ids: new Set(), jOk: 0, jFail: 0, lastOkAt: Date.now(), rttMs: null }));
       const recordN = d.recording === 'all' ? d.users : d.recording === 'sample' ? Math.min(d.recordSample, d.users) : 0;
       const limits = { ...this.cfg.thresholdLimits, ...(d.thresholdLimits || {}) };
       const offsets = startOffsets(d.scenario || 'custom', d.users, rampMs, { stepSize: limits.stepSize });
@@ -119,15 +159,15 @@ export class Orchestrator extends EventEmitter {
       for (let i = 0; i < d.users; i++) {
         const w = workers.filter((x) => x.assigned < x.cap).sort((a, b) => a.assigned / a.cap - b.assigned / b.cap)[0];
         w.assigned++; w.ids.add(`u${String(i + 1).padStart(4, '0')}`);
-        w.sessions.push({ id: `u${String(i + 1).padStart(4, '0')}`, index: i, username: d.accounts[i]?.username || '', password: d.accounts[i]?.password || '', ...(d.accounts[i]?.storageState ? { storageState: d.accounts[i].storageState } : {}), startOffsetMs: offsets[i], record: i < recordN, customer: customerFor(d, id, i) });
+        w.sessions.push({ id: `u${String(i + 1).padStart(4, '0')}`, index: i, username: d.accounts[i]?.username || '', password: d.accounts[i]?.password || '', ...(d.accounts[i]?.storageState ? { storageState: d.accounts[i].storageState } : {}), ...(d.accounts[i]?.sessionFile ? { sessionFile: d.accounts[i].sessionFile } : {}), startOffsetMs: offsets[i], record: i < recordN, customer: customerFor(d, id, i) });
       }
       const run = {
         id, config, users: d.users, mode: d.mode, status: 'running', startedAt: new Date().toISOString(), t0: Date.now(), endedAt: null, durationS: null,
-        plannedMs: calcPlanned(d.scenario, rampMs, durationMs), timeoutMs, agg: new Aggregator(['shopping', 'evidence', 'cod'].includes(d.journey) ? 'shopping' : 'login'), workers, resources: {}, procs: {}, reqLog: [], httpSnaps: {}, lastHttp: { n: 0, t: Date.now() }, stopRequested: false, finished: false, error: null, scenario: d.scenario || 'custom', limits, threshold: null,
+        plannedMs: calcPlanned(d.scenario, rampMs, durationMs), timeoutMs, agg: new Aggregator(['shopping', 'evidence', 'cod'].includes(d.journey) ? 'shopping' : 'login'), workers, resources: {}, procs: {}, reqLog: [], reqDropped: 0, httpSnaps: {}, lastHttp: { n: 0, t: Date.now() }, stopRequested: false, finished: false, error: null, scenario: d.scenario || 'custom', limits, threshold: null,
       };
       this.current = run;
       this.runsDb.insert({ id, testType: d.scenario || 'custom', mode: d.mode, users: d.users, status: 'running', targetHost: url.hostname, startedAt: run.startedAt, config });
-      const jobCfg = { runId: id, cod: { ...(d.cod || {}), readiness: (d.accounts || []).length === 0, fullApproved: (d.accounts || []).length > 0 && !!d.cod && d.cod.stagingApproved === true }, evidence: d.evidence, evidenceLevel: d.users > 50 ? 'key' : 'all', recording: d.recording, liveView: d.liveView, loginMode: d.loginMode, otpSelector: d.otpSelector, otpSubmitSelector: d.otpSubmitSelector, signedOutSelector: d.signedOutSelector, journey: d.journey || 'login', shop: d.shop, thinkTimeMs: 1000, targetUrl: d.targetUrl, mode: d.mode === 'headed' ? 'headed' : 'headless', rampUpMs: rampMs + (d.scenario === 'spike' ? 5000 : 0), durationMs, timeoutMs,
+      const jobCfg = { runId: id, cloudflare: { waitMs: this.cfg.cloudflareWaitSeconds * 1000, manual: d.mode === 'headed', manualMs: this.cfg.cloudflareManualMinutes * 60000 }, cod: { ...(d.cod || {}), scenario: d.scenario, readiness: (d.accounts || []).length === 0, fullApproved: (d.accounts || []).length > 0 && !!d.cod && d.cod.stagingApproved === true }, evidence: d.evidence, evidenceLevel: d.users > 50 ? 'key' : 'all', recording: d.recording, liveView: d.liveView, loginMode: d.loginMode, otpSelector: d.otpSelector, otpSubmitSelector: d.otpSubmitSelector, signedOutSelector: d.signedOutSelector, journey: d.journey || 'login', shop: d.shop, thinkTimeMs: 1000, targetUrl: d.targetUrl, mode: d.mode === 'headed' ? 'headed' : 'headless', rampUpMs: rampMs + (d.scenario === 'spike' ? 5000 : 0), durationMs, timeoutMs,
         loginPath: d.loginUrl || d.loginPath || '', authenticatedPath: d.authenticatedPath || '', usernameSelector: d.usernameSelector, passwordSelector: d.passwordSelector,
         submitSelector: d.submitSelector, successSelector: d.successSelector, failureSelector: d.failureSelector };
       try {
@@ -158,17 +198,25 @@ export class Orchestrator extends EventEmitter {
     return { stopping: true };
   }
 
+  /** When a run is terminated for exceeding its maximum runtime. In Visible windows mode an authorized tester may be given up to CLOUDFLARE_MANUAL_MINUTES to tick a human-verification
+   *  check by hand (two waits allowed, e.g. sign-in and checkout): that time must not count against the limit, or the run is killed while it is correctly waiting for the person. */
+  deadlineFor(run) {
+    const manualAllowanceMs = run.mode === 'headed' ? 2 * this.cfg.cloudflareManualMinutes * 60000 : 0;
+    return run.t0 + run.plannedMs + run.timeoutMs + GRACE_MS + manualAllowanceMs;
+  }
+
   async loop(run) {
     let lastSample = 0;
-    const deadline = run.t0 + run.plannedMs + run.timeoutMs + GRACE_MS;
+    const deadline = this.deadlineFor(run);
     try {
       for (;;) {
         await sleep(POLL_MS);
         for (const w of run.workers.filter((x) => !x.done)) {
           try {
-            const { status, body } = await wfetch(w, `/jobs/${run.id}/events?since=${w.cursor}&rseq=${w.rcursor || 0}`, {}, 8000);
+            const tPoll = Date.now(); const { status, body } = await wfetch(w, `/jobs/${run.id}/events?since=${w.cursor}&rseq=${w.rcursor || 0}`, {}, 8000);
             if (status !== 200) throw new Error(`HTTP ${status}`);
-            w.failures = 0; w.cursor = body.next; body.events.forEach((e) => run.agg.ingest(e));
+            w.failures = 0; w.lastOkAt = Date.now(); w.rttMs = w.lastOkAt - tPoll; w.cursor = body.next; body.events.forEach((e) => { run.agg.ingest(e); this.tally(w, e); });
+            if (body.requests && body.requests.length && body.requests[0].seq > (w.rcursor || 0) + 1) run.reqDropped += body.requests[0].seq - (w.rcursor || 0) - 1;   // the recent-request window moved past entries before we polled: counters stay exact, the table is a window
             if (body.requests && body.requests.length) { for (const r of body.requests) run.reqLog.push({ ...r, w: w.id }); if (run.reqLog.length > 5000) run.reqLog.splice(0, run.reqLog.length - 5000); } w.rcursor = body.rnext || w.rcursor || 0; if (body.procs) run.procs[w.id] = body.procs;
             run.resources[w.id] = body.resources; if (body.http) run.httpSnaps[w.id] = body.http; if (body.done) w.done = true;
           } catch {
@@ -226,7 +274,8 @@ export class Orchestrator extends EventEmitter {
       threshold: run.threshold || (run.scenario === 'threshold' ? { hit: false, maxUsers: run.users, stepSize: run.limits.stepSize, limits: run.limits, summary: run.finished ? `No limit found up to ${run.agg.started.size} users: every step stayed within the limits.` : 'Adding users step by step...' } : null),
       ...s, http: summarizeHttp(run.httpSnaps, Math.max(1, elapsed / 1000)), navigations: run.agg.pageLoad.length, series: run.agg.series,
       procs: { browsers: Object.values(run.procs).reduce((n, x) => n + (x.browsers || 0), 0), sessionsOpen: Object.values(run.procs).reduce((n, x) => n + (x.sessionsOpen || 0), 0) },
-      workers: run.workers.map((w) => ({ id: w.id, kind: w.kind, assigned: w.assigned, lost: !!w.lost, state: w.lost ? 'lost' : w.done ? 'finished' : 'running', browsers: run.procs[w.id] ? run.procs[w.id].browsers : null, cpuPct: run.resources[w.id]?.cpuPct ?? null, memPct: run.resources[w.id]?.memPct ?? null })),
+      workers: run.workers.map((w) => ({ id: w.id, kind: w.kind, hostname: w.hostname || null, assigned: w.assigned, capacity: w.cap, lost: !!w.lost, state: w.lost ? 'lost' : w.done ? 'finished' : w.failures > 0 ? 'degraded' : 'running', failures: w.failures, lastSeenMs: run.finished ? null : Date.now() - w.lastOkAt, rttMs: w.rttMs,
+        requests: run.httpSnaps[w.id] && run.httpSnaps[w.id].target ? run.httpSnaps[w.id].target.requests : 0, sessionsOpen: run.procs[w.id] ? run.procs[w.id].sessionsOpen : null, journeysOk: w.jOk, journeysFailed: w.jFail, browsers: run.procs[w.id] ? run.procs[w.id].browsers : null, cpuPct: run.resources[w.id]?.cpuPct ?? null, memPct: run.resources[w.id]?.memPct ?? null })),
     };
   }
 
@@ -240,7 +289,7 @@ export class Orchestrator extends EventEmitter {
     const snap = this.snapshot(run);
     const view = { id: run.id, status, error: run.error, users: run.threshold ? run.agg.started.size : run.users, config: run.config, startedAt: run.startedAt, endedAt: run.endedAt, durationS: run.durationS,
       workers: run.workers.map((w) => ({ id: w.id, kind: w.kind, assigned: w.assigned })), snapshot: snap,
-      evidence: run.evidenceData ? run.evidenceData.users : null, evidenceEmbed: run.evidenceData ? run.evidenceData.embed : null };
+      evidence: run.evidenceData ? run.evidenceData.users : null, evidenceEmbed: run.evidenceData ? run.evidenceData.embed : null, cloudflare: run.agg.cloudflareFull() };
     const rep = buildReport(view, this.cfg.thresholds);
     snap.result = rep.evaluation.result; snap.checks = rep.evaluation.checks; snap.findings = rep.json.findings;
     this.snapshots.set(run.id, snap);
@@ -261,6 +310,7 @@ export class Orchestrator extends EventEmitter {
       try {
         const r = await wfetch(w, `/jobs/${run.id}/evidence`, {}, 20000);
         for (const man of r.body.users || []) {
+          man.workerId = w.id;
           const dir = this.evidenceFolder(run.id, man); fs.mkdirSync(dir, { recursive: true });
           for (const sh of man.screenshots || []) {
             if (total + sh.size > cap) { sh.skipped = 'evidence size limit reached'; continue; }
@@ -347,8 +397,32 @@ export class Orchestrator extends EventEmitter {
   }
 
 
+  /** Per-worker journey progress, counted from the events that worker really sent. */
+  tally(w, e) {
+    if (e.type === 'journey_ok' || e.type === 'login_ok' || (e.type === 'cod_done' && e.verdict === 'PASS')) w.jOk++;
+    else if (e.type === 'journey_failed' || e.type === 'failed' || (e.type === 'cod_done' && e.verdict === 'FAIL')) w.jFail++;
+  }
+
+  /** Live health of every configured worker (local and remote). Never includes tokens. */
+  async workerHealth({ mode = 'headless' } = {}) {
+    const targets = this.cfg.workerUrls.length ? await this.resolveWorkers('distributed') : [];
+    try { targets.unshift(await this.ensureLocalWorker()); } catch { /* local worker could not start: reported below */ }
+    return Promise.all(targets.map(async (w) => {
+      const t = Date.now(); let res;
+      try { const r = await wfetch(w, healthPath(mode), {}, 5000); res = { status: r.status, body: r.body, rttMs: Date.now() - t }; } catch (e) { res = { error: (e.cause && e.cause.code) || e.message }; }
+      return workerView(w, res, classifyWorker(res));
+    }));
+  }
+
+  /** Cloudflare verification results with their diagnostics and screenshots (live, or from the saved report). */
+  cloudflareList(id, storedReportJson) {
+    if (this.current && this.current.id === id) return this.current.agg.cloudflareFull();
+    try { return (JSON.parse(storedReportJson || 'null') || {}).cloudflare || []; } catch { return []; }
+  }
+
   /** Recent real browser requests (live or after the run) for the API monitor. Method, path and status only: never headers, cookies, tokens or bodies. */
   requestList(id, { user, status, q, failedOnly, limit = 200 } = {}) {
+    const dropped = this.current && this.current.id === id ? this.current.reqDropped : 0;
     const log = this.current && this.current.id === id ? this.current.reqLog : (this.reqLogs && this.reqLogs.get(id));
     if (!log) return null;
     const scrub = (p) => String(p).replace(/eyJ[\w-]{10,}\.[\w-]+\.[\w-]+/g, '***').replace(/[A-Za-z0-9_-]{40,}/g, '***');
@@ -357,8 +431,8 @@ export class Orchestrator extends EventEmitter {
     if (status) { const st = String(status); list = list.filter((r) => (/^\dxx$/i.test(st) ? String(r.status).startsWith(st[0]) : st === 'failed' ? !r.ok : String(r.status) === st)); }
     if (failedOnly) list = list.filter((r) => !r.ok);
     if (q) list = list.filter((r) => `${r.method} ${r.path}`.toLowerCase().includes(String(q).toLowerCase()));
-    return { total: log.length, matched: list.length, failedInLog: log.filter((r) => !r.ok && r.target !== false).length, requests: list.slice(-Math.min(500, limit)).reverse().map((r) => ({ seq: r.seq, t: r.t, user: r.sid, method: r.method, path: scrub(r.path), status: r.status, ms: r.ms, ok: r.ok, type: r.type })),
-      note: 'Requests made by the real browsers to the site under test (pages, scripts, API calls). Headers, cookies, tokens and bodies are never recorded.' };
+    return { total: log.length, dropped, matched: list.length, failedInLog: log.filter((r) => !r.ok && r.target !== false).length, requests: list.slice(-Math.min(500, limit)).reverse().map((r) => ({ seq: r.seq, t: r.t, user: r.sid, method: r.method, path: scrub(r.path), status: r.status, ms: r.ms, ok: r.ok, type: r.type })),
+      note: 'Requests made by the real browsers to the site under test (pages, scripts, API calls). This is a rolling window of recent requests; the totals in the metrics are exact. Headers, cookies, tokens and bodies are never recorded.' };
   }
 
   /** One user's current page as a screenshot, from the worker that runs it. */
@@ -387,6 +461,7 @@ export class Orchestrator extends EventEmitter {
 
   async shutdown() {
     if (this.active && this.current.workers) { this.current.stopRequested = true; await this.stopWorkers(this.current); }
+    if (this.localStartingProc) this.localStartingProc.kill();
     if (this.localWorker) this.localWorker.proc.kill();
   }
 }

@@ -19,7 +19,7 @@ describe.skipIf(!browserInstalled())('live control room endpoints (real browsers
   it('streams the 15-step journey, per-user requests (no query strings/secrets), a labelled screenshot, and keeps requests after the run', async () => {
     expect((await request(made.app).get('/api/loadtests/x/requests')).status).toBe(401);                    // admin only
     const sid = shop.sessionFor('tester@t.test');
-    const res = await A.post('/api/loadtests').set(H).send({ journey: 'cod', scenario: 'custom', targetUrl: shop.url, users: 1, mode: 'headless', rampUpMinutes: 0, durationMinutes: 0.5, timeoutSeconds: 20, authorized: true, recording: 'off',
+    const res = await A.post('/api/loadtests').set(H).send({ journey: 'cod', scenario: 'low', targetUrl: shop.url, users: 1, mode: 'headless', rampUpMinutes: 0, durationMinutes: 0.5, timeoutSeconds: 20, authorized: true, recording: 'off',
       accounts: [{ username: 'tester@t.test', storageState: { cookies: [{ name: 'sid', value: sid, domain: '127.0.0.1', path: '/', expires: -1, httpOnly: false, secure: false, sameSite: 'Lax' }], origins: [] } }], cod: { navLabel: 'Electrical', stagingApproved: true } });
     expect(res.status, JSON.stringify(res.body)).toBe(202); const id = res.body.id;
     const seenRunning = new Set(), urls = new Set(); let snap = null, live = null, journeyLen = 0, reqsDuring = 0, status = '';

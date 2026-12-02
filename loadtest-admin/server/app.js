@@ -6,7 +6,9 @@ import rateLimit from 'express-rate-limit';
 import cookieParser from 'cookie-parser';
 import { createAuth } from './auth.js';
 import { Orchestrator } from './orchestrator.js';
-import { validateRequest, validateDiscovery, parseAccountsCsv } from './validate.js';
+import { validateRequest, validateDiscovery, parseAccountsCsv, checkTarget } from './validate.js';
+import { listSessions, loadSession, analyzeStorageState, recordCheck } from './sessions.js';
+import { authStatus } from '../worker/auth-check.js';
 import { Discovery } from './discovery.js';
 import { openDb, runs } from './db.js';
 import { Zip, ZipPassThrough } from 'fflate';
@@ -46,14 +48,48 @@ export function createApp(cfg, { db = openDb(cfg.dbFile), orchestrator } = {}) {
 
   api.post('/accounts/parse', (req, res) => res.json({ accounts: parseAccountsCsv(req.body && req.body.csv).length }));
 
+  /** accounts: [{ sessionFile: 'session-1.json' }] -> storage state read from SESSIONS_DIR (bare file names only). */
+  const withSessions = (body) => {
+    const accts = Array.isArray(body && body.accounts) ? body.accounts : [];
+    if (!accts.some((a) => a && a.sessionFile)) return { body, errors: [] };
+    const out = [], errors = [];
+    accts.forEach((a, i) => {
+      if (!(a && a.sessionFile)) return out.push(a);
+      try { const sess = loadSession(cfg.sessionsDir, a.sessionFile); out.push({ username: a.username || String(a.sessionFile).replace(/\.json$/, ''), sessionFile: a.sessionFile, storageState: sess.storageState }); }
+      catch (e) { errors.push(`accounts[${i}]: ${e.message}`); }
+    });
+    return { body: { ...body, accounts: out }, errors };
+  };
+
+  // ---- saved sign-in sessions: does the file exist, does it look usable, is it REALLY signed in? (contents are never returned) ----
+  api.get('/sessions', (req, res) => {
+    const t = checkTarget(String(req.query.url || ''), cfg); const host = t.ok ? t.url.hostname : '';
+    res.json({ ...listSessions(cfg.sessionsDir, host), host, howTo: 'node scripts/save-session.mjs <site-url> session-1.json' });
+  });
+  api.post('/sessions/validate', async (req, res) => {
+    const t = checkTarget(String((req.body && req.body.targetUrl) || ''), cfg); if (!t.ok) return res.status(400).json({ error: t.error });
+    let sess;
+    try { if (req.body.file) sess = loadSession(cfg.sessionsDir, req.body.file); else if (req.body.storageState && Array.isArray(req.body.storageState.cookies)) sess = { storageState: req.body.storageState }; else return res.status(400).json({ error: 'Send a session file name or a saved session' }); }
+    catch (e) { return res.status(e.status || 400).json({ error: e.message }); }
+    const fileCheck = analyzeStorageState(sess.storageState, t.url.hostname);
+    const live = fileCheck.state === 'ok' ? await orch.validateSession({ targetUrl: t.url.toString(), storageState: sess.storageState }) : { state: fileCheck.state === 'expired' ? 'not-signed-in' : 'unverified', reason: fileCheck.reason, evidence: [] };
+    const status = authStatus(live, { expiredCookies: fileCheck.expiredCookies, fileState: fileCheck.state });
+    if (req.body.file) recordCheck(cfg.sessionsDir, req.body.file, { status, state: live.state, reason: live.reason });
+    res.json({ file: req.body.file || null, fileCheck, live, status, checkedAt: new Date().toISOString(), ok: status === 'SIGNED_IN' });
+  });
+
   api.post('/loadtests/preflight', async (req, res) => {
+    const ws = withSessions(req.body); if (ws.errors.length) return res.status(400).json({ ok: false, issues: ws.errors });
+    req.body = ws.body;
     const v = validateRequest({ ...req.body, authorized: true, confirmText: `START ${req.body && req.body.users}` }, cfg);
     if (!v.ok) return res.status(400).json({ ok: false, issues: v.errors });
     const pf = await orch.preflight(v.data);
-    res.json({ ok: pf.ok, issues: pf.issues, workers: pf.workers, totalCapacity: pf.totalCapacity });
+    res.json({ ok: pf.ok, issues: pf.issues, warnings: pf.warnings || [], sessions: pf.sessions || [], checkedAt: pf.checkedAt, workers: pf.workers, totalCapacity: pf.totalCapacity });
   });
 
   api.post('/loadtests', async (req, res) => {
+    const ws = withSessions(req.body); if (ws.errors.length) return res.status(400).json({ error: 'Validation failed', issues: ws.errors });
+    req.body = ws.body;
     const v = validateRequest(req.body, cfg);
     if (!v.ok) return res.status(400).json({ error: 'Validation failed', issues: v.errors });
     if (v.data.discoveryId && !disc.isApprovedFor(v.data.discoveryId, new URL(v.data.targetUrl).hostname)) return res.status(400).json({ error: 'Validation failed', issues: ['discoveryId: selectors must be reviewed and approved for this host before use'] });
@@ -106,6 +142,8 @@ export function createApp(cfg, { db = openDb(cfg.dbFile), orchestrator } = {}) {
     r ? res.json(r) : res.status(404).json({ error: 'No session data for this test' });
   });
   api.get('/loadtests/:id/live/:sid', (req, res) => { if (!/^[\w-]{1,40}$/.test(req.params.sid)) return res.status(400).json({ error: 'Bad session id' }); orch.liveProxy(req.params.id, req.params.sid, res); });
+  api.get('/workers/health', async (req, res) => { try { res.json({ workers: await orch.workerHealth({ mode: req.query.mode === 'headed' ? 'headed' : 'headless' }) }); } catch (e) { res.status(500).json({ error: 'Worker health could not be read' }); } });
+  api.get('/loadtests/:id/cloudflare', (req, res) => { const row = store.get(req.params.id); res.json({ cloudflare: orch.cloudflareList(req.params.id, row && row.report_json) }); });
   api.get('/loadtests/:id/requests', (req, res) => {
     const r = orch.requestList(req.params.id, { user: /^[\w-]{1,40}$/.test(req.query.user || '') ? req.query.user : undefined, status: /^(\dxx|\d{3}|failed)$/i.test(req.query.status || '') ? req.query.status : undefined, q: String(req.query.q || '').slice(0, 100), failedOnly: req.query.failed === '1', limit: Number(req.query.limit) || 200 });
     r ? res.json(r) : res.status(404).json({ error: 'No request data for this test' });

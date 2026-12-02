@@ -1,6 +1,9 @@
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ms = (v) => (v == null ? 'No data' : `${v} ms`);
 
+import { codOutcome, codAdvice } from '../lib/cod-summary.js';
+const STATUS_TEXT = (s) => (s === 'UNVERIFIED' ? 'NOT VERIFIED' : s);   // the stored status stays UNVERIFIED; readers see NOT VERIFIED
+
 /** PASS only when the run completed, every session is accounted for, and all thresholds hold. */
 const STEP_LABEL = { remove: 'Remove from cart', listing: 'Child category/product list', homepage: 'Homepage load', category: 'Category/listing load', listing: 'Product listing load', product: 'Product detail load', add_to_cart: 'Add-to-cart response', cart: 'Cart load', checkout: 'Checkout load', order: 'Order placement' };
 const DEPTH_STEPS = { evidence: ['homepage', 'product', 'add_to_cart', 'remove'], browse: ['homepage', 'product'], cart: ['homepage', 'product', 'add_to_cart', 'cart'], checkout: ['homepage', 'product', 'add_to_cart', 'cart', 'checkout'], order: ['homepage', 'product', 'add_to_cart', 'cart', 'checkout', 'order'] };
@@ -62,12 +65,15 @@ function evaluateCod(run, th0) {
 
 export function evaluate(run, th) {
   const ev = evaluateBase(run, th), t = run.snapshot.threshold;
+  // a Cloudflare verification that did not succeed stops the journeys: reported as BLOCKED (never PASS, never a generic failure) with the exact reason
+  const cfBad = (run.cloudflare || []).filter((c) => !c.ok);
+  if (cfBad.length) { ev.reasons.unshift(`BLOCKED by Cloudflare verification (${cfBad[0].label}): ${cfBad[0].message}`); if (!(run.snapshot.counts.successful > 0)) ev.result = 'BLOCKED'; }
   if (run.config && run.config.journey === 'evidence') {
     const e = run.snapshot.evidence, n = run.users || 0;
     for (const [k, label] of [['add', 'Add to cart verified (API + cart)'], ['remove', 'Remove from cart verified (API + cart)']]) {
       const m = e ? e.counts[k] : { PASS: 0, FAILED: 0, UNVERIFIED: 0, SKIPPED: 0 };
       const status = m.FAILED ? 'fail' : (m.UNVERIFIED || m.SKIPPED || m.PASS < n) ? 'no-data' : 'pass';
-      ev.checks.push({ name: label, value: `${m.PASS}/${n} verified, ${m.FAILED} failed, ${m.UNVERIFIED} unverified, ${m.SKIPPED} skipped`, threshold: 'every user verified', status });
+      ev.checks.push({ name: label, value: `${m.PASS}/${n} verified, ${m.FAILED} failed, ${m.UNVERIFIED} not verified, ${m.SKIPPED} skipped`, threshold: 'every user verified', status });
     }
     const bad = ev.checks.filter((c) => /verified \(API/.test(c.name));
     if (bad.some((c) => c.status === 'fail')) { ev.result = 'FAIL'; }
@@ -137,7 +143,7 @@ export function sectionResults(run) {
 }
 
 /** Plain-language, actionable advice derived from the measured results. */
-export function recommendations(run) {
+export function recommendations(run, ev) {
   const out = [], c = run.snapshot.counts, h = run.snapshot.http && run.snapshot.http.target;
   if (h && h.errorRate != null && h.errorRate > 5) out.push({ level: 'high', text: `${h.errorRate}% of the requests the browsers made to your site failed (${h.status['4xx']} client errors, ${h.status['5xx']} server errors, ${h.status.failed} connection failures). Check your server logs for those time windows.` });
   if (h && h.p95 != null && h.p95 > 2000) out.push({ level: 'medium', text: `Slow responses: 5% of requests took longer than ${h.p95} ms. Look at slow API calls, database queries and uncached assets.` });
@@ -147,12 +153,17 @@ export function recommendations(run) {
   if (c.botProtection) out.push({ level: 'high', text: 'Bot protection (Cloudflare) blocked some sessions. Ask your team to allow the load-test machine, or test against a staging setup without the challenge. This tool does not bypass it.' });
   const maxCpu = Math.max(0, ...run.snapshot.series.map((p) => p.cpuPct || 0));
   if (maxCpu > 85) out.push({ level: 'medium', text: `The test machine's CPU reached ${maxCpu}%, which can make your site look slower than it is. Add worker machines or use fewer users per machine.` });
-  if (!out.length) out.push({ level: 'info', text: 'No problems were found in this run. To learn the real limit, run a Threshold test next.' });
+  // COD runs: say exactly what happened (PASS / BLOCKED / FAILED / PARTIAL); this comes first
+  for (const m of (run.evidence || []).filter((x) => x.journey === 'cod')) out.unshift(...codAdvice(codOutcome(m)));
+  // "No problems" is only ever said for a run that actually passed
+  if (!out.length) out.push(ev && ev.result && ev.result !== 'PASS' ? { level: 'medium', text: `This run did not pass (result: ${ev.result}). See the reasons above and the checks below; this is not a clean bill of health.` } : { level: 'info', text: 'No problems were found in this run. To learn the real limit, run a Threshold test next.' });
   return out;
 }
 
 export function findings(run) {
   const c = run.snapshot.counts, s = run.snapshot, out = [];
+  const nd = s.navigationDiagnostics;
+  if (nd && nd.failed) { const k = nd.kinds || {}; out.push(`Navigation failures observed by the browsers: ${Object.entries(k).map(([a, b]) => `${b} x ${a.replace(/_/g, ' ')}`).join(', ')}. ${nd.siteSide} showed up on the site/network side and ${nd.generatorSide} on the browser/test-machine side; see "Page response times and failures" for the evidence. This does not by itself prove the root cause.`); }
   const maxCpu = Math.max(0, ...run.snapshot.series.map((p) => p.cpuPct || 0));
   if (maxCpu > 85) out.push(`Load generator CPU peaked at ${maxCpu}%: results may under-report the site's capacity. Add browser workers (distributed mode) or reduce sessions per worker.`);
   if (c.crashes) out.push(`${c.crashes} browser crash/disconnect event(s): reduce sessions per worker or add workers; check worker memory.`);
@@ -185,10 +196,10 @@ function evidenceHtml(run) {
     return `<figure><input type="checkbox" id="z${n}" class="zoom"><label for="z${n}"><img src="${embed[k]}" alt="${esc(SHOT_LABEL[sh.name] || sh.name)}"></label><figcaption>${esc(SHOT_LABEL[sh.name] || sh.name)} <small>${esc(sh.at)}</small></figcaption></figure>`; };
   const byName = (m, ...names) => names.map((nm) => m.screenshots.find((x) => x.name === nm && !x.skipped)).filter(Boolean);
   const stepRow = (m, id) => { const s = m.steps.find((x) => x.id === id); if (!s) return ''; const a = s.api;
-    return `<tr><td>${esc(s.label)}</td><td class="${esc(s.status)}">${esc(s.status)}</td><td>${a ? `${esc(a.method)} ${esc(a.url)} &rarr; HTTP ${a.status}` : '-'}</td><td>${a ? esc(a.ms) + ' ms' : '-'}</td><td>${esc(s.at)}</td><td>${(s.checks || []).map((c) => `${esc(c.name)}: <b class="${esc(c.status)}">${esc(c.status)}</b>${c.detail ? ' (' + esc(c.detail) + ')' : ''}`).join('<br>') || esc(s.error || s.details || '')}</td></tr>`; };
+    return `<tr><td>${esc(s.label)}</td><td class="${esc(s.status)}">${esc(STATUS_TEXT(s.status))}</td><td>${a ? `${esc(a.method)} ${esc(a.url)} &rarr; HTTP ${a.status}` : '-'}</td><td>${a ? esc(a.ms) + ' ms' : '-'}</td><td>${esc(s.at)}</td><td>${(s.checks || []).map((c) => `${esc(c.name)}: <b class="${esc(c.status)}">${esc(STATUS_TEXT(c.status))}</b>${c.detail ? ' (' + esc(c.detail) + ')' : ''}`).join('<br>') || esc(s.error || s.details || '')}</td></tr>`; };
   return `<h2>Shopping Journey Evidence</h2><p><small>One independent record per virtual user. A screenshot never decides PASS: each step is verified from the backend response and the real cart state. Click an image to enlarge.</small></p>
 <style>figure{display:inline-block;margin:4px;vertical-align:top;max-width:240px}figure img{max-width:230px;border:1px solid #d0d7de;cursor:zoom-in}.zoom{display:none}.zoom:checked + label img{position:fixed;inset:2%;max-width:96%;max-height:96%;margin:auto;z-index:9;background:#fff;cursor:zoom-out;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}.PASS{color:#1a7f37}.FAILED{color:#cf222e}.UNVERIFIED{color:#9a6700}.SKIPPED{color:#6e7781}.INFO{color:#6e7781}.ph{border:1px dashed #d0d7de;padding:6px;margin:4px;font-size:.8rem}</style>
-${run.evidence.map((m) => `<h3>User ${esc(m.sessionId)} &middot; <span class="${esc(m.verdict)}">${esc(m.verdict)}</span> &middot; ${esc(m.product ? m.product.name : '(no product reached)')}</h3>
+${run.evidence.map((m) => `<h3>User ${esc(m.sessionId)} &middot; <span class="${esc(m.verdict)}">${esc(STATUS_TEXT(m.verdict))}</span> &middot; ${esc(m.product ? m.product.name : '(no product reached)')}</h3>
 <div>${byName(m, 'product-details', 'cart-after-add', 'cart-after-remove', 'final-cart').map((sh) => img(m.sessionId, sh)).join('')}</div>
 <details><summary>Other screenshots (${m.screenshots.length} total)</summary>${m.screenshots.filter((x) => !['product-details', 'cart-after-add', 'cart-after-remove', 'final-cart'].includes(x.name) && !x.skipped).map((sh) => img(m.sessionId, sh)).join('')}</details>
 <table><tr><th>Step</th><th>Result</th><th>API endpoint</th><th>API time</th><th>Timestamp</th><th>Verification</th></tr>${['login', 'homepage', 'navigation', 'parent_category', 'child_category', 'product', 'add_to_cart', 'remove'].map((id) => stepRow(m, id)).join('')}</table>
@@ -196,26 +207,37 @@ ${m.cleanup && m.cleanup.status !== 'PASS' ? `<p class="${esc(m.cleanup.status)}
 }
 
 const COD_SHOT = { 'product-details': 'Product details', 'cart-added': 'Product added to cart', 'cod-checkout': 'COD selected at checkout', 'order-placed': 'COD order placed', 'my-orders': 'My Orders showing the order', 'order-cancelled': 'Cancelled order status' };
+/** Cloudflare verification: each state reported separately, with safe diagnostics (never cookie values, tokens or credentials). */
+function cloudflareHtml(run) {
+  const list = run.cloudflare || []; if (!list.length) return '';
+  const row = (c) => `<tr><td>${esc(c.sessionId)}</td><td class="${c.ok ? 'PASS' : 'FAIL'}"><b>${esc(c.label)}</b></td><td>${esc(c.at)}</td><td>${esc(Math.round((c.waitedMs || 0) / 1000))} s${c.manualWait ? ' (waited for the authorized tester)' : ''}</td><td>${esc(c.ok ? c.reason : c.message)}</td></tr>`;
+  const diag = list.filter((c) => c.diagnostics).map((c) => `<details><summary>Diagnostics for ${esc(c.sessionId)}: ${esc(c.label)}</summary><pre>${esc(JSON.stringify({ ...c.diagnostics, screenshot: undefined }, null, 2))}</pre>${c.diagnostics.screenshot ? `<img src="${c.diagnostics.screenshot}" alt="Screenshot of the verification page" style="max-width:100%;border:1px solid #d0d7de">` : ''}</details>`).join('');
+  return `<h2>Cloudflare verification</h2><p><small>The test waits for a legitimate verification and never clicks, refreshes, retries, solves or bypasses it. When it does not succeed the journey stops. Diagnostics never contain cookie values, tokens or credentials.</small></p>
+<table><tr><th>User</th><th>State</th><th>Time</th><th>Waited</th><th>What happened</th></tr>${list.map(row).join('')}</table>${diag}`;
+}
+
+const codBanner = (m) => { const o = codOutcome(m); return `<p class="${o.overall === 'PASS' ? 'PASS' : o.overall === 'PARTIAL' ? 'UNVERIFIED' : 'BLOCKED'}"><b>${esc(o.overall)}:</b> ${esc(o.message)}</p><table><tr><th>Area</th><th>Status</th><th>Detail</th></tr>${o.areas.map((a) => `<tr><td>${esc(a.label)}</td><td class="${a.status === 'PASS' ? 'PASS' : a.status === 'NOT_REACHED' || a.status === 'NOT_REQUIRED' ? '' : a.status === 'UNVERIFIED' ? 'UNVERIFIED' : 'BLOCKED'}"><b>${esc(a.status === 'UNVERIFIED' ? 'NOT VERIFIED' : a.status.replace('_', ' '))}</b></td><td>${esc(a.detail)}</td></tr>`).join('')}</table>${m.cartSummary ? `<p><small>Cart at checkout: ${m.cartSummary.items != null ? esc(m.cartSummary.items) + ' item(s), ' : ''}total ${m.cartSummary.totalInr != null ? '&#8377;' + esc(m.cartSummary.totalInr) : 'not readable'} (limit: strictly below &#8377;${esc(m.cartSummary.limitInr)}).</small></p>` : ''}${m.session || m.host ? `<p><small>Website: ${esc(m.host || '-')}${m.session ? ' &middot; saved session: ' + esc(m.session.file || 'uploaded session') + (m.session.expiresAt ? ' (expires ' + esc(m.session.expiresAt) + ')' : '') : ''}</small></p>` : ''}`; };
 function codHtml(run) {
   const embed = run.evidenceEmbed || {}; let n = 0;
   const list = run.evidence.filter((m) => m.journey === 'cod'), cs = run.snapshot.cod;
   const img = (m, sh) => { const k = `${m.sessionId}/${sh.file}`; const cap = `${esc(COD_SHOT[sh.name] || sh.name)} &middot; run ${esc(sh.runId)} &middot; user ${esc(sh.userId)} &middot; ${esc(sh.at)}${sh.productId ? ' &middot; product ' + esc(sh.productId) : ''}${sh.orderId ? ' &middot; order ' + esc(sh.orderId) : ''}`;
     if (!embed[k]) return `<div class="ph">${cap}<br><code>test-results/run-${esc(run.id)}/user-${esc(m.sessionId)}/${esc(sh.file)}</code> (in the evidence download)</div>`; n++;
     return `<figure><input type="checkbox" id="c${n}" class="zoom"><label for="c${n}"><img src="${embed[k]}" alt="${esc(COD_SHOT[sh.name] || sh.name)}"></label><figcaption>${cap}</figcaption></figure>`; };
-  const stepRow = (s) => { const a = s.api; return `<tr><td>${esc(s.label)}</td><td class="${esc(s.status)}">${esc(s.status)}</td><td>${a ? `${esc(a.method)} ${esc(a.url)}` : '-'}</td><td>${a ? a.status : '-'}</td><td>${a ? esc(a.ms) + ' ms' : '-'}</td><td>${esc(s.at)}</td>
+  const stepRow = (s) => { const a = s.api; return `<tr><td>${esc(s.label)}</td><td class="${esc(s.status)}">${esc(STATUS_TEXT(s.status))}</td><td>${a ? `${esc(a.method)} ${esc(a.url)}` : '-'}</td><td>${a ? a.status : '-'}</td><td>${a ? esc(a.ms) + ' ms' : '-'}</td><td>${esc(s.at)}</td>
     <td>${(s.checks || []).map((c) => `${esc(c.name)}: <b class="${esc(c.status)}">${esc(c.status)}</b>${c.detail ? ' (' + esc(c.detail) + ')' : ''}`).join('<br>') || esc(s.error || s.reason || s.details || '')}</td></tr>`; };
   return `<h2>COD Order &amp; Cancellation Evidence</h2><p><small>Orders are placed ONLY with Cash on Delivery, ONLY for products displayed below ₹10,000, with approved staging test accounts, and each user cancels only the order it created. A screenshot never decides pass or fail.</small></p>
 ${cs ? `<table><tr><th>COD orders verified</th><td>${cs.counts.ordersOk}</td><th>COD orders failed</th><td>${cs.counts.ordersFailed}</td></tr><tr><th>Cancellations verified</th><td>${cs.counts.cancelOk}</td><th>Cancellations failed</th><td>${cs.counts.cancelFailed}</td></tr>
 <tr><th>Product eligibility failures</th><td>${cs.counts.eligibilityFailures}</td><th>Order creation time (avg / P95)</th><td>${ms(cs.orderCreate.avg)} / ${ms(cs.orderCreate.p95)}</td></tr><tr><th>Cancellation time (avg / P95)</th><td>${ms(cs.cancel.avg)} / ${ms(cs.cancel.p95)}</td><th>Journey time (avg)</th><td>${ms(cs.journey.avg)}</td></tr></table>` : ''}
 <style>figure{display:inline-block;margin:4px;vertical-align:top;max-width:250px}figure img{max-width:240px;border:1px solid #d0d7de;cursor:zoom-in}.zoom{display:none}.zoom:checked + label img{position:fixed;inset:2%;max-width:96%;max-height:96%;margin:auto;z-index:9;background:#fff;cursor:zoom-out;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}.PASS{color:#1a7f37}.FAIL{color:#cf222e}.UNVERIFIED{color:#9a6700}.BLOCKED{color:#8250df}.SKIPPED{color:#6e7781}.INFO{color:#6e7781}.ph{border:1px dashed #d0d7de;padding:6px;margin:4px;font-size:.78rem}figcaption{font-size:.7rem;color:#57606a}</style>
-${list.map((m) => `<h3>User ${esc(m.sessionId)} &middot; <span class="${esc(m.verdict)}">${esc(m.verdict)}</span> &middot; ${esc(m.mode)} mode &middot; account ${esc(m.account)}</h3>
-<table><tr><th>Product</th><td>${m.product ? esc(m.product.name) : '-'}</td><th>Product ID</th><td>${m.product ? esc(m.product.id) : '-'}</td></tr>
+${list.map((m) => `<h3>User ${esc(m.sessionId)} &middot; <span class="${esc(m.verdict)}">${esc(STATUS_TEXT(m.verdict))}</span> &middot; ${esc(m.mode)} mode &middot; account ${esc(m.account)}</h3>
+${codBanner(m)}<table><tr><th>Product</th><td>${m.product ? esc(m.product.name) : '-'}</td><th>Product ID</th><td>${m.product ? esc(m.product.id) : '-'}</td></tr>
 <tr><th>Displayed price</th><td>${m.product ? '&#8377;' + esc(m.product.priceInr) + ' (limit: below &#8377;' + esc(m.product.limitInr) + ')' : '-'}</td><th>Payment method</th><td>${esc(m.paymentMethod || '-')}</td></tr>
-<tr><th>Order ID</th><td>${m.order ? esc(m.order.id) : '-'}</td><th>Final order status</th><td>${esc(m.orderStatus || '-')}</td></tr></table>
+<tr><th>Order ID</th><td>${m.order ? esc(m.order.id) : '-'}</td><th>Final order status</th><td>${esc(m.orderStatus || '-')}</td></tr>
+<tr><th>Browser / worker</th><td>${esc(m.browser || '-')} on ${esc(m.workerHost || '-')}${m.workerId ? ' (' + esc(m.workerId) + ')' : ''}</td><th>Authentication check</th><td>${m.auth ? `<b class="${m.auth.state === 'valid' ? 'PASS' : m.auth.state === 'unverified' ? 'UNVERIFIED' : 'BLOCKED'}">${esc(m.auth.status || (m.auth.state === 'valid' ? 'SIGNED_IN' : 'NOT_VERIFIED'))}</b> at ${esc(m.auth.checkedAt)}<br><small>${esc(m.auth.reason)}</small>` : (m.mode === 'readiness' ? 'not performed (no approved session)' : '-')}</td></tr></table>
 <div>${['product-details', 'cart-added', 'cod-checkout', 'order-placed', 'my-orders', 'order-cancelled'].map((nm) => m.screenshots.find((x) => x.name === nm && !x.skipped)).filter(Boolean).map((sh) => img(m, sh)).join('')}</div>
 <details><summary>Other screenshots</summary>${m.screenshots.filter((x) => !(x.name in COD_SHOT) && !x.skipped).map((sh) => img(m, sh)).join('')}</details>
-<table><tr><th>Step</th><th>Result</th><th>API endpoint</th><th>HTTP</th><th>API time</th><th>Timestamp</th><th>Verification</th></tr>${m.steps.map(stepRow).join('')}</table>
-${m.cleanup && m.cleanup.status !== 'PASS' ? `<p class="${esc(m.cleanup.status)}"><b>Cleanup ${esc(m.cleanup.status)}:</b> ${esc(m.cleanup.note)}</p>` : ''}${m.blockedReason ? `<p class="BLOCKED"><b>BLOCKED:</b> ${esc(m.blockedReason)}</p>` : ''}`).join('')}`;
+<table><tr><th>Step</th><th>Result</th><th>API endpoint</th><th>HTTP</th><th>API time</th><th>Timestamp</th><th>Reason / verification</th></tr>${m.steps.map(stepRow).join('')}</table>
+${m.cleanup && m.cleanup.status !== 'PASS' ? `<p class="${esc(m.cleanup.status)}"><b>Cleanup ${esc(STATUS_TEXT(m.cleanup.status))}:</b> ${esc(m.cleanup.note)}</p>` : ''}${m.blockedReason ? `<p class="BLOCKED"><b>BLOCKED:</b> ${esc(m.blockedReason)}</p>` : ''}`).join('')}`;
 }
 
 export function buildReport(run, th) {
@@ -231,10 +253,12 @@ export function buildReport(run, th) {
     },
     navigationMetrics: { note: 'Full page navigations measured in the browser (Navigation Timing). One user makes many of these.', pageNavigations: run.snapshot.navigations ?? run.snapshot.pageLoad.n, pageLoad: run.snapshot.pageLoad },
     httpMetrics: run.snapshot.http || null,
+    navigationDiagnostics: run.snapshot.navigationDiagnostics || null,
     journeys: { completed: run.snapshot.counts.successful, failed: run.snapshot.counts.failed, note: 'A journey is one user finishing the whole configured flow.' },
     evidence: (run.evidence || []).map((m) => ({ ...m, screenshots: m.screenshots.map((x) => ({ ...x, path: m.journey === 'cod' ? `test-results/run-${run.id}/user-${m.sessionId}/${x.file}` : `evidence/${m.sessionId}/${x.file}` })) })),
+    cloudflare: run.cloudflare || [],
     codSummary: run.snapshot.cod ? { mode: run.config.cod && run.config.cod.mode, counts: run.snapshot.cod.counts, verdicts: run.snapshot.cod.verdicts, orderCreate: run.snapshot.cod.orderCreate, cancel: run.snapshot.cod.cancel, addToCart: run.snapshot.cod.addToCart, journey: run.snapshot.cod.journey } : null,
-    sectionResults: sectionResults(run), recommendations: recommendations(run), threshold: run.snapshot.threshold || null,
+    sectionResults: sectionResults(run), recommendations: recommendations(run, ev), codOutcomes: (run.evidence || []).filter((m) => m.journey === 'cod').map((m) => ({ sessionId: m.sessionId, ...codOutcome(m) })), threshold: run.snapshot.threshold || null,
     summary: { users: run.users, ...run.snapshot.counts, successPct: run.snapshot.successPct, pageLoad: run.snapshot.pageLoad, loginResponse: run.snapshot.loginResponse, login: run.snapshot.login },
     steps: run.snapshot.steps, funnel: run.snapshot.funnel, journeyType: (run.config && run.config.journey) || 'login',
     checks: ev.checks, errorSummary: run.snapshot.errorSummary, errors: run.snapshot.errors, findings: findings(run), series: run.snapshot.series,
@@ -264,12 +288,12 @@ ${run.snapshot.http && run.snapshot.http.target.requests ? `<h2>HTTP request met
 <tr><th>Error rate</th><td>${run.snapshot.http.target.errorRate == null ? 'No data' : run.snapshot.http.target.errorRate + '%'} (4xx: ${run.snapshot.http.target.status['4xx']}, 5xx: ${run.snapshot.http.target.status['5xx']}, connection failures: ${run.snapshot.http.target.status.failed})</td></tr>
 <tr><th>Response time (avg / P50 / P95 / P99 / max)</th><td>${ms(run.snapshot.http.target.avg)} / ${ms(run.snapshot.http.target.p50)} / ${ms(run.snapshot.http.target.p95)} / ${ms(run.snapshot.http.target.p99)} / ${ms(run.snapshot.http.target.max)}</td></tr>
 <tr><th>Third-party requests (not counted above)</th><td>${run.snapshot.http.thirdParty.requests}</td></tr></table>` : ''}
-${run.evidence && run.evidence.some((m) => m.journey !== 'cod') ? evidenceHtml({ ...run, evidence: run.evidence.filter((m) => m.journey !== 'cod') }) : ''}
+${cloudflareHtml(run)}${run.evidence && run.evidence.some((m) => m.journey !== 'cod') ? evidenceHtml({ ...run, evidence: run.evidence.filter((m) => m.journey !== 'cod') }) : ''}
 ${run.evidence && run.evidence.some((m) => m.journey === 'cod') ? codHtml(run) : ''}
 <h2>Results by website section</h2><table><tr><th>Section</th><th>Steps OK</th><th>Steps failed</th><th>Avg step</th><th>HTTP requests</th><th>Request errors</th><th>Avg request</th><th>P95 request</th></tr>
 ${rows(sectionResults(run), (r) => `<tr><td>${esc(r.section)}</td><td>${r.stepsOk}</td><td>${r.stepsFailed}</td><td>${ms(r.avgStepMs)}</td><td>${r.requests}</td><td>${r.requestErrors}${r.requestErrorRate != null ? ' (' + r.requestErrorRate + '%)' : ''}</td><td>${ms(r.avgRequestMs)}</td><td>${ms(r.p95RequestMs)}</td></tr>`)}</table>
 ${run.snapshot.threshold ? `<h2>Capacity (Threshold test)</h2><p><b>${esc(run.snapshot.threshold.summary)}</b></p>` : ''}
-<h2>Recommendations</h2><ul>${rows(recommendations(run), (r) => `<li><b>${esc(r.level)}:</b> ${esc(r.text)}</li>`)}</ul>
+<h2>Recommendations</h2><ul>${rows(recommendations(run, ev), (r) => `<li><b>${esc(r.level)}:</b> ${esc(r.text)}</li>`)}</ul>
 <h2>Pass/Fail checks</h2><table><tr><th>Check</th><th>Value</th><th>Threshold</th><th>Status</th></tr>${rows(ev.checks, (k) => `<tr><td>${esc(k.name)}</td><td>${esc(k.value ?? 'No data')}</td><td>${esc(k.threshold)}</td><td class="${k.status}">${k.status}</td></tr>`)}</table>
 <h2>Workers</h2><table><tr><th>Worker</th><th>Kind</th><th>Sessions</th></tr>${rows(run.workers, (w) => `<tr><td>${esc(w.id)}</td><td>${esc(w.kind)}</td><td>${w.assigned}</td></tr>`)}</table>
 <h2>Errors</h2>${run.snapshot.errorSummary.length ? `<table><tr><th>Category</th><th>Step</th><th>Message</th><th>Count</th></tr>${rows(run.snapshot.errorSummary, (e) => `<tr><td>${esc(e.category)}</td><td>${esc(e.step)}</td><td>${esc(e.message)}</td><td>${e.count}</td></tr>`)}</table>` : '<p>No errors recorded.</p>'}

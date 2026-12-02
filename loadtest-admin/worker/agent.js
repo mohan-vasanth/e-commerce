@@ -9,9 +9,11 @@ import { runShoppingSession } from './shopping.js';
 import { runEvidenceSession } from './evidence.js';
 import { runCodSession } from './cod.js';
 import { discoverSite } from './discover.js';
+import { checkSignedIn } from './auth-check.js';
 import { streamLive, findFfmpeg } from './live.js';
 import { HttpStats } from './http-stats.js';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -29,11 +31,15 @@ export function createAgent({ token, allowedHosts = [] } = {}) {
     return allowedHosts.some((a) => (a.startsWith('*.') ? h.endsWith(a.slice(1)) : h === a));
   }
 
+  // CPU % is measured since the previous reading, so it must come from ONE steady sampler: two readings a few ms apart can show a bogus 100%.
+  let resNow = (() => { const r = sampleResources(); return { cpuPct: null, memPct: r.memPct }; })();   // the first reading covers only milliseconds: report CPU as unknown until a real 2 s reading exists
+  const resTimer = setInterval(() => { resNow = sampleResources(); }, 2000); resTimer.unref();
+
   async function runJob(runId, cfg, sessions) {
     const job = jobs.get(runId);
     const emit = (e) => job.events.push(e);
     const headed = cfg.mode === 'headed';
-    const run = { endAt: Date.now() + cfg.rampUpMs + cfg.durationMs, signal: job.ac.signal };
+    const run = { endAt: Date.now() + cfg.rampUpMs + cfg.durationMs, signal: job.ac.signal, workerInfo: { host: os.hostname(), platform: `${os.platform()} ${os.arch()}` } };
     // ---- per-session registry (live status + page handle for live video) and recording hooks ----
     job.http = new HttpStats(cfg.targetUrl);
     const reg = job.sessions;
@@ -48,7 +54,7 @@ export function createAgent({ token, allowedHosts = [] } = {}) {
     run.evidenceDone = (sid, manifest) => { job.evidence.set(sid, manifest); };
     run.discardRecording = (file) => { try { fs.unlinkSync(file); } catch { /* ignore */ } };
     if (cfg.recording && cfg.recording !== 'off') fs.mkdirSync(job.recDir, { recursive: true });
-    const sampler = setInterval(() => { job.resources = sampleResources(); }, 2000);
+    const sampler = setInterval(() => { job.resources = resNow; }, 2000);
     try {
       const groups = [];
       const per = headed ? 1 : SESSIONS_PER_BROWSER;
@@ -102,7 +108,23 @@ export function createAgent({ token, allowedHosts = [] } = {}) {
   const routes = {
     'GET /health': async (req, res, body, url) => {
       const mode = url.searchParams.get('mode') === 'headed' ? 'headed' : 'headless';
-      return [200, { ok: true, browserInstalled: browserInstalled(), capacity: computeCapacity(mode, url.searchParams.get('journey') === 'shopping' ? 1.5 : 1), liveVideo: !!findFfmpeg(), resources: sampleResources(), activeJobs: [...jobs.values()].filter((j) => !j.done).length }];
+      const open = [...jobs.values()].filter((j) => !j.done);
+      return [200, { ok: true, browserInstalled: browserInstalled(), capacity: computeCapacity(mode, url.searchParams.get('journey') === 'shopping' ? 1.5 : 1), liveVideo: !!findFfmpeg(), resources: resNow, activeJobs: open.length,
+        hostname: os.hostname(), platform: `${os.platform()} ${os.arch()}`, uptimeS: Math.round(process.uptime()), pid: process.pid, sessionsOpen: open.reduce((n, j) => n + [...j.sessions.values()].filter((e) => e.page).length, 0), browsersOpen: open.reduce((n, j) => n + j.browsers.filter((b) => { try { return b.isConnected(); } catch { return false; } }).length, 0) }];
+    },
+    'POST /validate-session': async (req, res, body) => {
+      const { targetUrl, storageState, ordersPath } = body || {};
+      if (!targetUrl || !storageState || !Array.isArray(storageState.cookies)) return [400, { error: 'invalid request' }];
+      if (!hostAllowed(targetUrl)) return [403, { error: 'target host not allowed on this worker' }];
+      if (!browserInstalled()) return [412, { error: 'Playwright Chromium not installed' }];
+      if ([...jobs.values()].some((j) => !j.done) || [...discoveries.values()].some((x) => !x.done)) return [409, { error: 'worker busy' }];
+      let browser;
+      try {   // one page load of the orders page with the saved session; nothing is typed, clicked or submitted, and the session is never logged
+        browser = await chromium.launch({ headless: true });
+        const page = await (await browser.newContext({ storageState })).newPage();
+        return [200, await checkSignedIn(page, { targetUrl, ordersPath: typeof ordersPath === 'string' ? ordersPath : undefined, timeoutMs: 30000 })];
+      } catch (e) { return [200, { state: 'unverified', reason: `The browser could not run the sign-in check (${String(e.message).split('\n')[0].slice(0, 100)}).`, evidence: [] }]; }
+      finally { try { if (browser) await browser.close(); } catch { /* gone */ } }
     },
     'POST /discover': async (req, res, body) => {
       const { id, config } = body || {};
@@ -123,16 +145,17 @@ export function createAgent({ token, allowedHosts = [] } = {}) {
       if (!browserInstalled()) return [412, { error: 'Playwright Chromium not installed (run: npx playwright install chromium)' }];
       const cap = computeCapacity(config.mode === 'headed' ? 'headed' : 'headless', config.journey === 'shopping' || config.journey === 'evidence' || config.journey === 'cod' ? 1.5 : 1);
       if (sessions.length > cap.max) return [413, { error: `capacity exceeded: ${sessions.length} > ${cap.max}`, capacity: cap }];
-      jobs.set(runId, { events: [], done: false, ac: new AbortController(), resources: sampleResources(), browsers: [], sessions: new Map(), viewers: new Map(), recordings: [], evidence: new Map(), halt: new AbortController(), recDir: path.join(os.tmpdir(), 'lt-recordings', String(runId)) });
+      jobs.set(runId, { events: [], done: false, ac: new AbortController(), resources: resNow, browsers: [], sessions: new Map(), viewers: new Map(), recordings: [], evidence: new Map(), halt: new AbortController(), recDir: path.join(os.tmpdir(), 'lt-recordings', String(runId)) });
       runJob(runId, config, sessions); // intentionally not awaited
       return [202, { accepted: sessions.length }];
     },
   };
 
+  const tokenOk = (given) => { if (typeof given !== 'string') return false; const a = crypto.createHash('sha256').update(given).digest(), b = crypto.createHash('sha256').update(String(token)).digest(); return crypto.timingSafeEqual(a, b); };   // constant-time
   const server = http.createServer(async (req, res) => {
     const send = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
     try {
-      if (token && req.headers['x-worker-token'] !== token) return send(401, { error: 'unauthorized' });
+      if (token && !tokenOk(req.headers['x-worker-token'])) return send(401, { error: 'unauthorized' });
       const url = new URL(req.url, 'http://x');
       let raw = '', size = 0;
       for await (const c of req) { size += c.length; if (size > MAX_BODY) return send(413, { error: 'body too large' }); raw += c; }
@@ -230,6 +253,8 @@ export function createAgent({ token, allowedHosts = [] } = {}) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const token = process.env.WORKER_TOKEN;
   if (!token) { console.error('WORKER_TOKEN is required'); process.exit(1); }
+  const bindHost = process.env.WORKER_HOST || '127.0.0.1';
+  if (!['127.0.0.1', 'localhost', '::1'].includes(bindHost) && token.length < 24) { console.error('WORKER_TOKEN must be at least 24 characters when the worker listens on the network (WORKER_HOST=' + bindHost + '). Generate one with: [Convert]::ToBase64String((1..32 | % { [byte](Get-Random -Max 256) }))'); process.exit(1); }
   const allowedHosts = (process.env.WORKER_ALLOWED_HOSTS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
   const { server } = createAgent({ token, allowedHosts });
   const host = process.env.WORKER_HOST || '127.0.0.1';

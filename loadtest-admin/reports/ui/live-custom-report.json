@@ -1,0 +1,1409 @@
+{
+  "testId": "T-20261201115941-fbd2",
+  "testType": "Low Testing (real browser sessions)",
+  "result": "FAIL",
+  "resultReasons": [],
+  "status": "completed",
+  "startedAt": "2026-12-01T11:59:41.697Z",
+  "endedAt": "2026-12-01T12:01:01.458Z",
+  "durationSeconds": 80,
+  "config": {
+    "journey": "shopping",
+    "scenario": "custom",
+    "targetUrl": "https://pp.asuremart.com",
+    "mode": "headless",
+    "users": 3,
+    "rampUpMinutes": 0.25,
+    "durationMinutes": 1,
+    "timeoutSeconds": 30,
+    "loginMode": "password",
+    "otpSelector": "",
+    "otpSubmitSelector": "",
+    "signedOutSelector": "",
+    "loginUrl": "",
+    "loginPath": "",
+    "authenticatedPath": "",
+    "usernameSelector": "",
+    "passwordSelector": "",
+    "submitSelector": "",
+    "successSelector": "",
+    "failureSelector": "",
+    "accountsProvided": 0,
+    "recording": "off",
+    "liveView": true,
+    "shop": {
+      "depth": "browse",
+      "categorySelector": "a[href*=\"/c/\"]",
+      "productLinkSelector": "a[href*=\"/p/\"]",
+      "productDetailSelector": "h1",
+      "quantitySelector": "input[aria-label^=\"Quantity of\"]",
+      "quantityMin": 1,
+      "quantityMax": 1,
+      "productsPerJourney": 1,
+      "addToCartSelector": "button:visible:has-text(\"Add to cart\")",
+      "totalTolerancePct": 0,
+      "shippingFields": [],
+      "paymentFields": [],
+      "emailDomain": "example.test",
+      "customer": {},
+      "requireLogin": false
+    },
+    "sandboxConfirmed": false
+  },
+  "workers": [
+    {
+      "id": "local",
+      "kind": "local",
+      "assigned": 3
+    }
+  ],
+  "measurementNotes": {
+    "realBrowserSessions": "Each user is a real Playwright Chromium session (isolated context + tab).",
+    "simulatedVirtualUsers": "None - no simulated users are counted.",
+    "httpApiRequests": "Not used in this run (optional k6 HTTP load is separate).",
+    "serverSideMetrics": "Target-server CPU/memory are not collected by this tool; load-generator resources are shown from the workers."
+  },
+  "navigationMetrics": {
+    "note": "Full page navigations measured in the browser (Navigation Timing). One user makes many of these.",
+    "pageNavigations": 144,
+    "pageLoad": {
+      "n": 144,
+      "avg": 1019,
+      "p90": 2483,
+      "p95": 3136,
+      "p99": 5030,
+      "max": 5446
+    }
+  },
+  "httpMetrics": {
+    "note": "Requests made by the real browsers (pages, scripts, images, XHR/fetch). Not server-side logs, and not one request per user. Requests the browser itself cancelled (for example when a user moved to the next page) are not counted as errors.",
+    "target": {
+      "requests": 14633,
+      "status": {
+        "2xx": 14633,
+        "3xx": 0,
+        "4xx": 0,
+        "5xx": 0,
+        "failed": 0
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "cached": 0,
+      "aborted": 383,
+      "rps": 183.5,
+      "n": 14633,
+      "avg": 492,
+      "p50": 5,
+      "p95": 2130,
+      "p99": 4288,
+      "max": 4716,
+      "min": 0
+    },
+    "thirdParty": {
+      "requests": 2483,
+      "errors": 0
+    },
+    "sections": [
+      {
+        "section": "Category",
+        "requests": 5266,
+        "status": {
+          "2xx": 0,
+          "3xx": 0,
+          "4xx": 0,
+          "5xx": 0,
+          "failed": 0
+        },
+        "errors": 0,
+        "errorRate": 0,
+        "cached": 0,
+        "aborted": 0,
+        "rps": 66,
+        "n": 5266,
+        "avg": 191,
+        "p50": 5,
+        "p95": 1610,
+        "p99": 3241,
+        "max": 4429,
+        "min": 0
+      },
+      {
+        "section": "Product page",
+        "requests": 4710,
+        "status": {
+          "2xx": 0,
+          "3xx": 0,
+          "4xx": 0,
+          "5xx": 0,
+          "failed": 0
+        },
+        "errors": 0,
+        "errorRate": 0,
+        "cached": 0,
+        "aborted": 0,
+        "rps": 59.1,
+        "n": 4710,
+        "avg": 44,
+        "p50": 5,
+        "p95": 299,
+        "p99": 604,
+        "max": 1704,
+        "min": 0
+      },
+      {
+        "section": "Homepage",
+        "requests": 4637,
+        "status": {
+          "2xx": 0,
+          "3xx": 0,
+          "4xx": 0,
+          "5xx": 0,
+          "failed": 0
+        },
+        "errors": 0,
+        "errorRate": 0,
+        "cached": 0,
+        "aborted": 0,
+        "rps": 58.1,
+        "n": 4637,
+        "avg": 1289,
+        "p50": 1217,
+        "p95": 3728,
+        "p99": 4716,
+        "max": 4716,
+        "min": 0
+      },
+      {
+        "section": "Product list",
+        "requests": 20,
+        "status": {
+          "2xx": 0,
+          "3xx": 0,
+          "4xx": 0,
+          "5xx": 0,
+          "failed": 0
+        },
+        "errors": 0,
+        "errorRate": 0,
+        "cached": 0,
+        "aborted": 0,
+        "rps": 0.3,
+        "n": 20,
+        "avg": 121,
+        "p50": 127,
+        "p95": 203,
+        "p99": 203,
+        "max": 203,
+        "min": 1
+      }
+    ]
+  },
+  "navigationDiagnostics": {
+    "note": "Per-page main-document navigations seen by the browsers (one user makes many). Failure kinds come from what the browser observed; they say where the failure showed up, not always its root cause. Cloudflare is only reported when the bot-protection check itself detects it.",
+    "total": 116,
+    "failed": 0,
+    "kinds": {},
+    "siteSide": 0,
+    "generatorSide": 0,
+    "pages": [
+      {
+        "path": "/",
+        "n": 40,
+        "ok": 40,
+        "failed": 0,
+        "avgMs": 2294,
+        "maxMs": 5438,
+        "statuses": {
+          "200": 40
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkmds9sex2rzmm8ds8egnm/massager-chair",
+        "n": 2,
+        "ok": 2,
+        "failed": 0,
+        "avgMs": 1464,
+        "maxMs": 1934,
+        "statuses": {
+          "200": 2
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkd959ysbftqen55hv9b18/ceiling-cloth-drying-hangers",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 1884,
+        "maxMs": 1884,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkh65hxh9ef18fw8ep0e60/kalas-solar-led-gate-light-small",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 1498,
+        "maxMs": 1498,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkh5x5zhq83vajd8kjg7gw/led-solar-gate-light-kettle-round-type",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 1478,
+        "maxMs": 1478,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/c/cat_06gr2aza81y4kcwkag8hnn2gew/electrical",
+        "n": 3,
+        "ok": 3,
+        "failed": 0,
+        "avgMs": 991,
+        "maxMs": 1427,
+        "statuses": {
+          "200": 3
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkfa0nsx74tn70kn6sey3m/pasta-packaging-machine",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 1420,
+        "maxMs": 1420,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkjxphwxv8kkt2pb9s7qtm/finger-spring-hand-exerciser-hand-grip",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 1390,
+        "maxMs": 1390,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdktdhny8h0d05eayd57xa4/yellow-round-lamp-holder-with-bulb",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 1373,
+        "maxMs": 1373,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkdht5w53d0vres150jy0m/junction-box",
+        "n": 2,
+        "ok": 2,
+        "failed": 0,
+        "avgMs": 1175,
+        "maxMs": 1263,
+        "statuses": {
+          "200": 2
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/c/cat_06gr2azaddxpd8v67kefmk55dw/commercial-kitchen-food-processing",
+        "n": 3,
+        "ok": 3,
+        "failed": 0,
+        "avgMs": 673,
+        "maxMs": 1263,
+        "statuses": {
+          "200": 3
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkm6p5yrvczgzjmw0p0cz8/plastic-shower-head",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 1248,
+        "maxMs": 1248,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkmf3nv9k99fgys4j1sqyc/metal-shoe-rack-4-shelves",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 1094,
+        "maxMs": 1094,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkexshxkx948b3qg0vgdm0/carbonator-medium",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 1029,
+        "maxMs": 1029,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkf905xpx63yg7x8ww9wz0/coffee-packaging-machine",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 1021,
+        "maxMs": 1021,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkq289yg9a6s4bx4rmcawm/impact-wrench-ap-3000",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 1017,
+        "maxMs": 1017,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/c/cat_06gr2azadsswxdqmy9e2e1em28/packaging-machinery",
+        "n": 3,
+        "ok": 3,
+        "failed": 0,
+        "avgMs": 724,
+        "maxMs": 938,
+        "statuses": {
+          "200": 3
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkm7bnybx0g7k3wssjtxt4/pvc-health-faucet",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 930,
+        "maxMs": 930,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/c/cat_06gr2aza8xxmk3nayg4gqt578r/plumbing",
+        "n": 3,
+        "ok": 3,
+        "failed": 0,
+        "avgMs": 650,
+        "maxMs": 925,
+        "statuses": {
+          "200": 3
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkf9m5rzv8cjjh28cdzkg8/masala-powder-packaging-machine",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 922,
+        "maxMs": 922,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdke1pnw3zacp4z0t9cfbj0/1-hp-single-phase-tefc-motor",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 914,
+        "maxMs": 914,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkexnswb76wxdpam7yj17c/carbonator-small",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 892,
+        "maxMs": 892,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/c/cat_06gr2azadsw2q1d16y0m3hrz1w/industrial-machinery-equipment",
+        "n": 3,
+        "ok": 3,
+        "failed": 0,
+        "avgMs": 658,
+        "maxMs": 873,
+        "statuses": {
+          "200": 3
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkj99hr4nchhdazn8snya4/manual-concrete-block-making-machine",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 871,
+        "maxMs": 871,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkppn5r0k5twns8p8gv2pr/skydroid-t12-2-4ghz-12ch-remote-control-with-camera",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 832,
+        "maxMs": 832,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkeyxxvsb0q95zvnrctdr0/soda-soft-drink-machine-for-glass-bottles-penumatically-operated",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 804,
+        "maxMs": 804,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/c/cat_06gr2azae1x4v3gbyqj376xpmm/home-kitchen",
+        "n": 6,
+        "ok": 6,
+        "failed": 0,
+        "avgMs": 470,
+        "maxMs": 803,
+        "statuses": {
+          "200": 6
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkmeest4n341kwmsxkkdc4/uno-polyester-filler",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 767,
+        "maxMs": 767,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkq2ghxdh86pt73c8er6br/1-2-impact-wrench-ap-1600",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 738,
+        "maxMs": 738,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkpdtdv71bvac0ak8hcdy0/skyrc-pc-1080-charger",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 736,
+        "maxMs": 736,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkefk9y395cbn9mj9vx72r/cloth-drying-hangers-7-feet",
+        "n": 2,
+        "ok": 2,
+        "failed": 0,
+        "avgMs": 575,
+        "maxMs": 721,
+        "statuses": {
+          "200": 2
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkmg15z7x2pn7th8cgv2s4/multi-purpose-rack",
+        "n": 2,
+        "ok": 2,
+        "failed": 0,
+        "avgMs": 606,
+        "maxMs": 714,
+        "statuses": {
+          "200": 2
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdknaqsrp5erfaqb572m4w0/battery-charger-shops",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 705,
+        "maxMs": 705,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkjcdxxrsf44d6xbv77ns0/concrete-brick-making-machine",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 692,
+        "maxMs": 692,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkm0r5skz0ns4wq16vt9wc/mild-steel-ms-nut-bolt-with-washer-nut-shape-hex",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 684,
+        "maxMs": 684,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkj9k5tcq31tp08ev6zf14/automatic-fly-ash-bricks-making-machine",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 611,
+        "maxMs": 611,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/c/cat_06gr2azae5y0f843sznt4d19mg/fitness-equipment",
+        "n": 3,
+        "ok": 3,
+        "failed": 0,
+        "avgMs": 464,
+        "maxMs": 610,
+        "statuses": {
+          "200": 3
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkm7fnwcs27e759gs37g4w/romet-two-way-short-body-premium-white",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 597,
+        "maxMs": 597,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/c/cat_06gr2aza6nypn4saf2dfradynw/hardware",
+        "n": 3,
+        "ok": 3,
+        "failed": 0,
+        "avgMs": 418,
+        "maxMs": 589,
+        "statuses": {
+          "200": 3
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkmcqsy932k70qpp4myx34/cycle-weeder",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 581,
+        "maxMs": 581,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/c/cat_06gr2azaa1rr5c01z7xkfdcf9w/agricultural-tools",
+        "n": 3,
+        "ok": 3,
+        "failed": 0,
+        "avgMs": 413,
+        "maxMs": 551,
+        "statuses": {
+          "200": 3
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/p/prd_06gvdkme4nswk868y9gdsd8pqc/polyester-base-metal-paste-200gm",
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "avgMs": 550,
+        "maxMs": 550,
+        "statuses": {
+          "200": 1
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/c/cat_06gr2azae9rpk76wd52sbvfdpr/decorative-outdoor-lighting",
+        "n": 3,
+        "ok": 3,
+        "failed": 0,
+        "avgMs": 383,
+        "maxMs": 539,
+        "statuses": {
+          "200": 3
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/c/cat_06gr2azaasvzn2asxj8ezcfcjg/auto-spare-parts",
+        "n": 3,
+        "ok": 3,
+        "failed": 0,
+        "avgMs": 402,
+        "maxMs": 496,
+        "statuses": {
+          "200": 3
+        },
+        "kinds": {}
+      },
+      {
+        "path": "/c/cat_06gr2azae1tzz73856715qqas0/plastic-raw-materials",
+        "n": 4,
+        "ok": 4,
+        "failed": 0,
+        "avgMs": 381,
+        "maxMs": 490,
+        "statuses": {
+          "200": 4
+        },
+        "kinds": {}
+      }
+    ],
+    "recent": []
+  },
+  "journeys": {
+    "completed": 36,
+    "failed": 0,
+    "note": "A journey is one user finishing the whole configured flow."
+  },
+  "evidence": [],
+  "cloudflare": [],
+  "codSummary": null,
+  "sectionResults": [
+    {
+      "section": "Homepage",
+      "steps": 36,
+      "stepsOk": 36,
+      "stepsFailed": 0,
+      "avgStepMs": 2476,
+      "p95StepMs": 5030,
+      "requests": 4637,
+      "requestErrors": 0,
+      "requestErrorRate": 0,
+      "avgRequestMs": 1289,
+      "p95RequestMs": 3728
+    },
+    {
+      "section": "Category",
+      "steps": 36,
+      "stepsOk": 36,
+      "stepsFailed": 0,
+      "avgStepMs": 601,
+      "p95StepMs": 1308,
+      "requests": 5266,
+      "requestErrors": 0,
+      "requestErrorRate": 0,
+      "avgRequestMs": 191,
+      "p95RequestMs": 1610
+    },
+    {
+      "section": "Product list",
+      "steps": 36,
+      "stepsOk": 36,
+      "stepsFailed": 0,
+      "avgStepMs": 4,
+      "p95StepMs": 8,
+      "requests": 20,
+      "requestErrors": 0,
+      "requestErrorRate": 0,
+      "avgRequestMs": 121,
+      "p95RequestMs": 203
+    },
+    {
+      "section": "Product page",
+      "steps": 36,
+      "stepsOk": 36,
+      "stepsFailed": 0,
+      "avgStepMs": 996,
+      "p95StepMs": 1907,
+      "requests": 4710,
+      "requestErrors": 0,
+      "requestErrorRate": 0,
+      "avgRequestMs": 44,
+      "p95RequestMs": 299
+    }
+  ],
+  "recommendations": [
+    {
+      "level": "medium",
+      "text": "Slow responses: 5% of requests took longer than 2130 ms. Look at slow API calls, database queries and uncached assets."
+    }
+  ],
+  "threshold": null,
+  "summary": {
+    "users": 3,
+    "started": 3,
+    "active": 0,
+    "successful": 36,
+    "failed": 0,
+    "attempts": 36,
+    "usersReported": 3,
+    "crashes": 0,
+    "timeouts": 0,
+    "navFailures": 0,
+    "functional": 0,
+    "botProtection": 0,
+    "authFailures": 0,
+    "unresponsive": 0,
+    "other": 0,
+    "workerLost": 0,
+    "postLoginFailures": 0,
+    "unverified": 0,
+    "blocked": 0,
+    "successPct": 100,
+    "pageLoad": {
+      "n": 144,
+      "avg": 1019,
+      "p90": 2483,
+      "p95": 3136,
+      "p99": 5030,
+      "max": 5446
+    },
+    "loginResponse": {
+      "n": 0,
+      "avg": null,
+      "p90": null,
+      "p95": null,
+      "p99": null,
+      "max": null
+    },
+    "login": {
+      "n": 36,
+      "avg": 5182,
+      "p90": 11425,
+      "p95": 14698,
+      "p99": 15075,
+      "max": 15075
+    }
+  },
+  "steps": {
+    "homepage": {
+      "n": 36,
+      "avg": 2476,
+      "p90": 4357,
+      "p95": 5030,
+      "p99": 5446,
+      "max": 5446,
+      "ok": 36,
+      "fail": 0,
+      "unverified": 0,
+      "successPct": 100
+    },
+    "category": {
+      "n": 36,
+      "avg": 601,
+      "p90": 1002,
+      "p95": 1308,
+      "p99": 1453,
+      "max": 1453,
+      "ok": 36,
+      "fail": 0,
+      "unverified": 0,
+      "successPct": 100
+    },
+    "listing": {
+      "n": 36,
+      "avg": 4,
+      "p90": 7,
+      "p95": 8,
+      "p99": 8,
+      "max": 8,
+      "ok": 36,
+      "fail": 0,
+      "unverified": 0,
+      "successPct": 100
+    },
+    "product": {
+      "n": 36,
+      "avg": 996,
+      "p90": 1499,
+      "p95": 1907,
+      "p99": 1958,
+      "max": 1958,
+      "ok": 36,
+      "fail": 0,
+      "unverified": 0,
+      "successPct": 100
+    }
+  },
+  "funnel": {
+    "productSelections": 36,
+    "addToCart": 0,
+    "checkouts": 0,
+    "orders": 0
+  },
+  "journeyType": "shopping",
+  "checks": [
+    {
+      "name": "Shopping journey success rate",
+      "value": "100%",
+      "threshold": ">= 95%",
+      "status": "pass"
+    },
+    {
+      "name": "Homepage load P95",
+      "value": "5030 ms",
+      "threshold": "< 5000 ms",
+      "status": "fail"
+    },
+    {
+      "name": "Product detail load P95",
+      "value": "1907 ms",
+      "threshold": "< 5000 ms",
+      "status": "pass"
+    },
+    {
+      "name": "Browser crashes",
+      "value": 0,
+      "threshold": "<= 0",
+      "status": "pass"
+    },
+    {
+      "name": "Timeouts",
+      "value": 0,
+      "threshold": "<= 0",
+      "status": "pass"
+    },
+    {
+      "name": "HTTP request error rate",
+      "value": "0%",
+      "threshold": "<= 5%",
+      "status": "pass"
+    }
+  ],
+  "errorSummary": [],
+  "errors": [],
+  "findings": [
+    "Slowest step by P95: Homepage load (5030 ms)."
+  ],
+  "series": [
+    {
+      "t": 1796126382717,
+      "active": 1,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 8.7,
+      "memPct": 79.1,
+      "rps": 0
+    },
+    {
+      "t": 1796126384726,
+      "active": 1,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": 2227,
+      "avgLoginMs": null,
+      "cpuPct": 15.6,
+      "memPct": 79.7,
+      "rps": 126.9
+    },
+    {
+      "t": 1796126386749,
+      "active": 2,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 14.4,
+      "memPct": 80.5,
+      "rps": 16.8
+    },
+    {
+      "t": 1796126388760,
+      "active": 2,
+      "successful": 0,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 17.3,
+      "memPct": 80.5,
+      "rps": 72.1
+    },
+    {
+      "t": 1796126390778,
+      "active": 2,
+      "successful": 1,
+      "failed": 0,
+      "avgPageLoadMs": 995,
+      "avgLoginMs": 4056,
+      "cpuPct": 12.6,
+      "memPct": 81.1,
+      "rps": 119.9
+    },
+    {
+      "t": 1796126392810,
+      "active": 3,
+      "successful": 1,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 17.3,
+      "memPct": 82,
+      "rps": 1
+    },
+    {
+      "t": 1796126394819,
+      "active": 3,
+      "successful": 1,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 11.5,
+      "memPct": 80.8,
+      "rps": 73.7
+    },
+    {
+      "t": 1796126396846,
+      "active": 3,
+      "successful": 2,
+      "failed": 0,
+      "avgPageLoadMs": 1639,
+      "avgLoginMs": 14698,
+      "cpuPct": 16,
+      "memPct": 81.6,
+      "rps": 203.3
+    },
+    {
+      "t": 1796126398863,
+      "active": 3,
+      "successful": 4,
+      "failed": 0,
+      "avgPageLoadMs": 1139,
+      "avgLoginMs": 6392,
+      "cpuPct": 22.1,
+      "memPct": 82.8,
+      "rps": 286.1
+    },
+    {
+      "t": 1796126400883,
+      "active": 3,
+      "successful": 4,
+      "failed": 0,
+      "avgPageLoadMs": 1032,
+      "avgLoginMs": null,
+      "cpuPct": 25.5,
+      "memPct": 81.5,
+      "rps": 102
+    },
+    {
+      "t": 1796126402903,
+      "active": 3,
+      "successful": 5,
+      "failed": 0,
+      "avgPageLoadMs": 1486,
+      "avgLoginMs": 4293,
+      "cpuPct": 15.2,
+      "memPct": 81.5,
+      "rps": 312.4
+    },
+    {
+      "t": 1796126404925,
+      "active": 3,
+      "successful": 7,
+      "failed": 0,
+      "avgPageLoadMs": 646,
+      "avgLoginMs": 4523,
+      "cpuPct": 21.1,
+      "memPct": 81.5,
+      "rps": 198.3
+    },
+    {
+      "t": 1796126406936,
+      "active": 3,
+      "successful": 8,
+      "failed": 0,
+      "avgPageLoadMs": 1249,
+      "avgLoginMs": 3955,
+      "cpuPct": 24.7,
+      "memPct": 80.9,
+      "rps": 220.3
+    },
+    {
+      "t": 1796126408959,
+      "active": 3,
+      "successful": 10,
+      "failed": 0,
+      "avgPageLoadMs": 646,
+      "avgLoginMs": 3525,
+      "cpuPct": 23.2,
+      "memPct": 82.6,
+      "rps": 339.1
+    },
+    {
+      "t": 1796126410963,
+      "active": 3,
+      "successful": 10,
+      "failed": 0,
+      "avgPageLoadMs": 621,
+      "avgLoginMs": null,
+      "cpuPct": 31.5,
+      "memPct": 81.7,
+      "rps": 196.1
+    },
+    {
+      "t": 1796126412978,
+      "active": 3,
+      "successful": 12,
+      "failed": 0,
+      "avgPageLoadMs": 919,
+      "avgLoginMs": 3298,
+      "cpuPct": 18.1,
+      "memPct": 81.9,
+      "rps": 314.6
+    },
+    {
+      "t": 1796126414986,
+      "active": 3,
+      "successful": 14,
+      "failed": 0,
+      "avgPageLoadMs": 645,
+      "avgLoginMs": 3072,
+      "cpuPct": 25.9,
+      "memPct": 82.8,
+      "rps": 184.3
+    },
+    {
+      "t": 1796126417014,
+      "active": 3,
+      "successful": 14,
+      "failed": 0,
+      "avgPageLoadMs": 2076,
+      "avgLoginMs": null,
+      "cpuPct": 21.1,
+      "memPct": 81.9,
+      "rps": 240.1
+    },
+    {
+      "t": 1796126419043,
+      "active": 3,
+      "successful": 17,
+      "failed": 0,
+      "avgPageLoadMs": 546,
+      "avgLoginMs": 3790,
+      "cpuPct": 18.5,
+      "memPct": 82.2,
+      "rps": 283.4
+    },
+    {
+      "t": 1796126421067,
+      "active": 3,
+      "successful": 17,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 32.7,
+      "memPct": 80.4,
+      "rps": 42.5
+    },
+    {
+      "t": 1796126423076,
+      "active": 3,
+      "successful": 18,
+      "failed": 0,
+      "avgPageLoadMs": 1094,
+      "avgLoginMs": 3605,
+      "cpuPct": 14.9,
+      "memPct": 81.6,
+      "rps": 394.7
+    },
+    {
+      "t": 1796126425095,
+      "active": 3,
+      "successful": 20,
+      "failed": 0,
+      "avgPageLoadMs": 1083,
+      "avgLoginMs": 4769,
+      "cpuPct": 21.1,
+      "memPct": 83.1,
+      "rps": 185.7
+    },
+    {
+      "t": 1796126427114,
+      "active": 3,
+      "successful": 20,
+      "failed": 0,
+      "avgPageLoadMs": 480,
+      "avgLoginMs": null,
+      "cpuPct": 24.5,
+      "memPct": 80.9,
+      "rps": 183.8
+    },
+    {
+      "t": 1796126429144,
+      "active": 3,
+      "successful": 21,
+      "failed": 0,
+      "avgPageLoadMs": 1647,
+      "avgLoginMs": 3736,
+      "cpuPct": 20.7,
+      "memPct": 82.6,
+      "rps": 246.8
+    },
+    {
+      "t": 1796126431165,
+      "active": 3,
+      "successful": 23,
+      "failed": 0,
+      "avgPageLoadMs": 701,
+      "avgLoginMs": 4745,
+      "cpuPct": 17.6,
+      "memPct": 82.5,
+      "rps": 155.9
+    },
+    {
+      "t": 1796126433196,
+      "active": 3,
+      "successful": 24,
+      "failed": 0,
+      "avgPageLoadMs": 995,
+      "avgLoginMs": 3072,
+      "cpuPct": 28,
+      "memPct": 81.8,
+      "rps": 166.9
+    },
+    {
+      "t": 1796126435219,
+      "active": 3,
+      "successful": 24,
+      "failed": 0,
+      "avgPageLoadMs": 1211,
+      "avgLoginMs": null,
+      "cpuPct": 18.6,
+      "memPct": 81.6,
+      "rps": 236.8
+    },
+    {
+      "t": 1796126437235,
+      "active": 3,
+      "successful": 24,
+      "failed": 0,
+      "avgPageLoadMs": 5030,
+      "avgLoginMs": null,
+      "cpuPct": 24.8,
+      "memPct": 83,
+      "rps": 71.4
+    },
+    {
+      "t": 1796126439246,
+      "active": 3,
+      "successful": 24,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 18.6,
+      "memPct": 83.7,
+      "rps": 0.5
+    },
+    {
+      "t": 1796126441274,
+      "active": 3,
+      "successful": 24,
+      "failed": 0,
+      "avgPageLoadMs": null,
+      "avgLoginMs": null,
+      "cpuPct": 9.7,
+      "memPct": 83.8,
+      "rps": 1
+    },
+    {
+      "t": 1796126443296,
+      "active": 3,
+      "successful": 25,
+      "failed": 0,
+      "avgPageLoadMs": 346,
+      "avgLoginMs": 11610,
+      "cpuPct": 13.7,
+      "memPct": 83.7,
+      "rps": 318
+    },
+    {
+      "t": 1796126445317,
+      "active": 3,
+      "successful": 27,
+      "failed": 0,
+      "avgPageLoadMs": 515,
+      "avgLoginMs": 13250,
+      "cpuPct": 25.1,
+      "memPct": 84.4,
+      "rps": 279.6
+    },
+    {
+      "t": 1796126447327,
+      "active": 3,
+      "successful": 27,
+      "failed": 0,
+      "avgPageLoadMs": 1078,
+      "avgLoginMs": null,
+      "cpuPct": 41.2,
+      "memPct": 82.9,
+      "rps": 246.3
+    },
+    {
+      "t": 1796126449337,
+      "active": 3,
+      "successful": 29,
+      "failed": 0,
+      "avgPageLoadMs": 602,
+      "avgLoginMs": 3385,
+      "cpuPct": 26.3,
+      "memPct": 82.6,
+      "rps": 232.3
+    },
+    {
+      "t": 1796126451351,
+      "active": 3,
+      "successful": 30,
+      "failed": 0,
+      "avgPageLoadMs": 1907,
+      "avgLoginMs": 3983,
+      "cpuPct": 30.9,
+      "memPct": 82,
+      "rps": 78.5
+    },
+    {
+      "t": 1796126453368,
+      "active": 3,
+      "successful": 30,
+      "failed": 0,
+      "avgPageLoadMs": 2031,
+      "avgLoginMs": null,
+      "cpuPct": 18.2,
+      "memPct": 81.6,
+      "rps": 177
+    },
+    {
+      "t": 1796126455380,
+      "active": 3,
+      "successful": 33,
+      "failed": 0,
+      "avgPageLoadMs": 975,
+      "avgLoginMs": 5377,
+      "cpuPct": 15.2,
+      "memPct": 82.7,
+      "rps": 340.5
+    },
+    {
+      "t": 1796126457405,
+      "active": 3,
+      "successful": 33,
+      "failed": 0,
+      "avgPageLoadMs": 1425,
+      "avgLoginMs": null,
+      "cpuPct": 22.5,
+      "memPct": 83.8,
+      "rps": 61.7
+    },
+    {
+      "t": 1796126459434,
+      "active": 2,
+      "successful": 34,
+      "failed": 0,
+      "avgPageLoadMs": 1010,
+      "avgLoginMs": 3477,
+      "cpuPct": 20.1,
+      "memPct": 81.7,
+      "rps": 345.5
+    },
+    {
+      "t": 1796126461458,
+      "active": 0,
+      "successful": 36,
+      "failed": 0,
+      "avgPageLoadMs": 849,
+      "avgLoginMs": 4324,
+      "cpuPct": 26.4,
+      "memPct": 83.5,
+      "rps": 192.7
+    }
+  ]
+}
